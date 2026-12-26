@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ t('upload.title') }}{% endblock %}
+{% block heading %}{{ t('upload.heading') }}{% endblock %}
+{% block content %}
+<nav class="stepper" aria-label="Upload steps">
+  <span class="step active">{{ t('upload.step_1') }}</span>
+  <span class="step">{{ t('upload.step_2') }}</span>
+  <span class="step">{{ t('upload.step_3') }}</span>
+</nav>
+
+<section class="card">
+  <h2>{{ t('upload.card_title') }}</h2>
+  <p>{{ t('upload.card_desc', max_mb=max_upload_mb) }}</p>
+
+  <form method="post" enctype="multipart/form-data" data-loading class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="dropzone" id="dropzone" for="dataset-input">
+      <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+      </svg>
+      <span class="dropzone-title">{{ t('upload.drop_title') }}</span>
+      <span class="dropzone-hint">{{ t('upload.drop_hint') }}</span>
+      <input id="dataset-input" class="dropzone-input" type="file" name="dataset" accept=".csv,.xlsx,.xls,.txt,.json,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.tiff" required>
+      <span class="file-preview" id="file-preview" hidden>
+        <strong>{{ t('upload.selected_file') }}</strong> <span id="file-preview-name"></span>
+      </span>
+    </label>
+    <div class="actions">
+      <button class="btn btn-primary btn-lg" type="submit">{{ t('upload.btn_continue') }}</button>
+    </div>
+  </form>
+  <p class="simple-hint" style="margin-top: 0.75rem;">
+    {{ t('upload.accepted_note') }}
+  </p>
+
+</section>
+
+<section class="card">
+  <h2>{{ t('upload.columns_title') }}</h2>
+  <p>{{ t('upload.columns_desc') }}</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t('upload.col_field') }}</th><th>{{ t('upload.col_needed') }}</th></tr></thead>
+    <tbody>
+      {% for key, _info in fields.items() %}
+        <tr><td><strong>{{ t('field.' + key + '.label') }}</strong></td><td>{{ t('field.' + key + '.help') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="note" style="margin-top: .8rem;">{{ t('upload.columns_note') }}</p>
+</section>
+{% endblock %}

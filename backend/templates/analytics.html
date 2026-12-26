@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ t('analytics.title') }}{% endblock %}
+{% block heading %}{{ t('analytics.heading') }}{% endblock %}
+{% block content %}
+{% include "_filters.html" %}
+{% if not has_rows %}
+  <div class="card empty">
+    <h3>{{ t('dashboard.no_match_title') }}</h3>
+    <p>{{ t('dashboard.no_match_desc') }}</p>
+  </div>
+{% else %}
+  {% for note in notes %}<div class="flash flash-info">{{ note }}</div>{% endfor %}
+  {{ ui.chart(charts.daily, t('analytics.chart_daily')) }}
+  <div class="grid-2">
+    {{ ui.chart(charts.weekly, t('analytics.chart_weekly')) }}
+    {{ ui.chart(charts.monthly, t('analytics.chart_monthly')) }}
+  </div>
+  <div class="grid-2">
+    {% if charts.best_selling %}{{ ui.chart(charts.best_selling, t('analytics.chart_best_selling_rev')) }}{% endif %}
+    {% if charts.categories %}{{ ui.chart(charts.categories, t('analytics.chart_categories')) }}{% endif %}
+    {% if charts.product_revenue %}{{ ui.chart(charts.product_revenue, t('analytics.chart_product_rev')) }}{% endif %}
+    {{ ui.chart(charts.weekday, t('analytics.chart_weekday')) }}
+    {{ ui.chart(charts.distribution, t('analytics.chart_distribution'), t('analytics.chart_distribution_note')) }}
+    {% if charts.patterns %}{{ ui.chart(charts.patterns, t('analytics.chart_patterns')) }}{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

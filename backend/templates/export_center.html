@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Reports &amp; Downloads{% endblock %}
+{% block heading %}Reports &amp; Downloads{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Active Dataset: {{ dataset.original_filename }}</h2>
+  <p class="muted" style="margin:0;">Generate and download reports about your business performance.</p>
+</section>
+
+{% for group_title, items in export_groups %}
+<section class="card">
+  <h2>{{ group_title }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Report</th>
+          <th>Download Format</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key, label, desc in items %}
+        {% set avail = availability.get(key, (True, '')) %}
+        <tr>
+          <td>
+            <strong>{{ label }}</strong> — <span class="muted">{{ desc }}</span>
+          </td>
+          <td style="white-space:nowrap;">
+            {% if avail[0] %}
+              <div class="chip-list">
+                <a class="btn btn-sm btn-primary" href="{{ url_for('duof5.export_download', report_type=key, fmt='pdf') }}">PDF</a>
+                <a class="btn btn-sm" href="{{ url_for('duof5.export_download', report_type=key, fmt='excel') }}">Excel</a>
+                <a class="btn btn-sm" href="{{ url_for('duof5.export_download', report_type=key, fmt='csv') }}">CSV</a>
+              </div>
+            {% else %}
+              <span class="muted" style="font-size:0.84rem;">Unavailable: {{ avail[1] }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+
+{% if reports %}
+<section class="card">
+  <h2>Recent Downloads</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Report</th>
+          <th>Format</th>
+          <th>File</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td>{{ r.report_type }}</td>
+          <td>{{ r.format|upper }}</td>
+          <td><code>{{ r.filename }}</code></td>
+          <td>{{ r.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

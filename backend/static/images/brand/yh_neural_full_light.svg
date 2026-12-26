@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 120" fill="none">
+  <g>
+  <rect x="6" y="6" width="108" height="108" rx="24" fill="#065F46"/>
+  <line x1="26" y1="30" x2="46" y2="60" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <line x1="66" y1="30" x2="46" y2="60" stroke="#34D399" stroke-width="8" stroke-linecap="round"/>
+  <line x1="46" y1="60" x2="46" y2="90" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <line x1="66" y1="30" x2="66" y2="90" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <line x1="94" y1="30" x2="94" y2="90" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <line x1="66" y1="60" x2="94" y2="60" stroke="#34D399" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="26" cy="30" r="8" fill="#34D399"/>
+  <circle cx="46" cy="60" r="8" fill="#FFFFFF"/>
+  <circle cx="46" cy="90" r="7" fill="#34D399"/>
+  <circle cx="66" cy="30" r="8" fill="#FFFFFF"/>
+  <circle cx="66" cy="90" r="7" fill="#34D399"/>
+  <circle cx="94" cy="30" r="8" fill="#34D399"/>
+  <circle cx="94" cy="90" r="7" fill="#FFFFFF"/>
+</g>
+  <text x="136" y="64" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="800" fill="#0F172A" letter-spacing="-1">Market<tspan fill="#065F46">Mind</tspan></text>
+  <text x="138" y="90" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" letter-spacing="2.2">YH · RETAIL INTELLIGENCE</text>
+</svg>

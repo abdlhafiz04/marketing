@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Data Quality Checker{% endblock %}
+{% block heading %}Data Quality Checker{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="score-banner">
+    <div class="score-circle {{ 'danger' if report.score < 60 else ('warn' if report.score < 85 else '') }}">
+      <strong>{{ '%.1f'|format(report.score) }}</strong>
+      <span>Grade {{ report.grade }}</span>
+    </div>
+    <div style="flex: 1; min-width: 240px;">
+      <h2>{{ dataset.original_filename }}</h2>
+      <p class="muted">Read-only quality audit of your active dataset. Raw uploads are never modified automatically.</p>
+      <div class="chip-list">
+        <a class="btn btn-sm" href="{{ url_for('duof5.export_data_quality', fmt='csv') }}">Export CSV</a>
+        <a class="btn btn-sm" href="{{ url_for('duof5.export_data_quality', fmt='excel') }}">Export Excel</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('duof5.export_data_quality', fmt='pdf') }}">Export PDF</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <span class="kpi-label">Total Rows</span>
+    <strong class="kpi-value">{{ report.total_rows|num }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Valid Rows</span>
+    <strong class="kpi-value">{{ report.valid_rows|num }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Warning / Critical</span>
+    <strong class="kpi-value">{{ report.warning_rows|num }} / {{ report.critical_rows|num }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Duplicate Rows</span>
+    <strong class="kpi-value">{{ report.duplicate_count|num }} ({{ '%.1f'|format(report.duplicate_pct) }}%)</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Overall Missing</span>
+    <strong class="kpi-value">{{ '%.1f'|format(report.missing_pct_overall) }}%</strong>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Detected Issues</h2>
+  {% if report.issues %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Severity</th>
+          <th>Count</th>
+          <th>% of Rows</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in report.issues %}
+        <tr>
+          <td>{{ item.type }}</td>
+          <td><span class="badge badge-{{ 'danger' if item.severity in ('high', 'critical') else ('warn' if item.severity == 'medium' else 'info') }}">{{ item.severity|upper }}</span></td>
+          <td>{{ item.count|num }}</td>
+          <td>{{ '%.1f'|format(item.pct) }}%</td>
+          <td>{{ item.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No structural, duplicate, negative, or outlier issues detected in this dataset.</p>
+  {% endif %}
+</section>
+
+{% if report.missing_by_column %}
+<section class="card">
+  <h2>Missing Values by Column</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Column</th>
+          <th>Missing Count</th>
+          <th>Missing %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for col in report.missing_by_column %}
+        <tr>
+          <td><code>{{ col.column }}</code></td>
+          <td>{{ col.missing_count|num }}</td>
+          <td>{{ '%.1f'|format(col.missing_pct) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Recommendations</h2>
+  <ul>
+    {% for rec in report.recommendations %}
+      <li>{{ rec }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

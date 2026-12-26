@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card empty">
+  <p>{{ message }}</p>
+  <div class="actions" style="justify-content: center;">
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">{{ t('error.btn_home') }}</a>
+    <a class="btn" href="{{ url_for('upload.upload_page') }}">{{ t('error.btn_upload') }}</a>
+  </div>
+</div>
+{% endblock %}

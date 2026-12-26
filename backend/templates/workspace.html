@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ t('workspace.title') }}{% endblock %}
+{% block heading %}{{ t('workspace.title') }}{% endblock %}
+{% block content %}
+<section class="card hero">
+  <h2>{{ t('workspace.welcome', name=customer.full_name) }}</h2>
+  <p>{{ customer.business_name }} · {{ t('auth.size_' ~ customer.business_size) }}</p>
+  <div class="actions">
+    <a class="btn btn-primary btn-lg" href="{{ url_for('upload.upload_page') }}">{{ t('workspace.btn_upload') }}</a>
+    {% if active_dataset %}
+      <a class="btn btn-lg" href="{{ url_for('analytics.dashboard') }}">{{ t('home.btn_open_dashboard') }}</a>
+      <a class="btn btn-lg" href="{{ url_for('bi.reports') }}">{{ t('nav.reports') }}</a>
+    {% endif %}
+    <a class="btn btn-lg" href="{{ url_for('auth.account') }}">{{ t('account.title') }}</a>
+  </div>
+</section>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <span class="kpi-label">{{ t('workspace.kpi_datasets') }}</span>
+    <strong class="kpi-value">{{ datasets|length }}</strong>
+  </div>
+  <div class="kpi-card accent">
+    <span class="kpi-label">{{ t('workspace.kpi_reports') }}</span>
+    <strong class="kpi-value">{{ reports|length }}</strong>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">{{ t('workspace.kpi_active') }}</span>
+    <strong class="kpi-value small-text">{{ active_dataset.original_filename if active_dataset else t('app.no_dataset') }}</strong>
+  </div>
+</div>
+
+<section class="card">
+  <h2>{{ t('workspace.datasets_title') }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Status</th>
+          <th class="num">Rows</th>
+          <th>Active</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ds in datasets %}
+          <tr>
+            <td>{{ ds.original_filename }}</td>
+            <td>
+              {% if ds.is_active %}
+                <span class="badge badge-success">{{ t('settings.status_active') }}</span>
+              {% elif ds.status == 'ready' %}
+                <span class="badge badge-muted">{{ t('settings.status_ready') }}</span>
+              {% else %}
+                <span class="badge badge-warn">{{ t('settings.status_mapping') }}</span>
+              {% endif %}
+            </td>
+            <td class="num">{{ (ds.row_count or 0)|num }}</td>
+            <td>{{ 'Yes' if ds.is_active else 'No' }}</td>
+            <td class="row-actions">
+              {% if ds.status == 'ready' and not ds.is_active %}
+                <form method="post" action="{{ url_for('upload.activate', dataset_id=ds.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-primary">{{ t('settings.btn_activate') }}</button>
+                </form>
+              {% elif ds.status != 'ready' %}
+                <a class="btn btn-sm" href="{{ url_for('upload.mapping', dataset_id=ds.id) }}">{{ t('settings.btn_map') }}</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('upload.rename', dataset_id=ds.id) }}" class="inline-form" style="margin: 0; gap: 0.35rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="name" value="{{ ds.original_filename }}" maxlength="140" class="input-sm" style="width: 145px;" aria-label="{{ t('workspace.rename_label') }}">
+                <button type="submit" class="btn btn-sm">{{ t('workspace.btn_rename') }}</button>
+              </form>
+              <form method="post" action="{{ url_for('upload.delete', dataset_id=ds.id) }}" data-confirm="{{ t('settings.confirm_delete') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-danger">{{ t('workspace.btn_delete') }}</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">{{ t('workspace.no_datasets') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ t('workspace.reports_title') }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Report</th>
+          <th>Type</th>
+          <th>Format</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td>{{ r.filename }}</td>
+            <td>{{ r.report_type }}</td>
+            <td><span class="badge badge-muted">{{ r.format|upper }}</span></td>
+            <td>{{ r.created_at[:19]|replace('T', ' ') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">{{ t('workspace.no_reports') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

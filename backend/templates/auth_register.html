@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.register_title') }}{% endblock %}
+{% block heading %}{{ t('auth.register_title') }}{% endblock %}
+{% block content %}
+<section class="card" style="max-width: 560px; margin: 1.5rem auto;">
+  <h2>{{ t('auth.register_heading') }}</h2>
+  <p class="muted">{{ t('auth.register_desc') }}</p>
+  <form method="post" action="{{ url_for('auth.register') }}" class="form-grid" style="margin-top: 1rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="full_name">{{ t('auth.full_name') }} *</label>
+      <input id="full_name" name="full_name" type="text" required maxlength="120" value="{{ form.get('full_name', '') }}">
+    </div>
+    <div>
+      <label for="business_name">{{ t('auth.business_name') }} *</label>
+      <input id="business_name" name="business_name" type="text" required maxlength="140" value="{{ form.get('business_name', '') }}">
+    </div>
+    <div>
+      <label for="business_size">{{ t('auth.business_size') }} *</label>
+      <select id="business_size" name="business_size" required>
+        {% for size in business_sizes %}
+          <option value="{{ size }}" {{ 'selected' if form.get('business_size', 'small') == size }}>{{ t('auth.size_' ~ size) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="email">{{ t('auth.email') }} *</label>
+      <input id="email" name="email" type="email" required maxlength="160" autocomplete="email" value="{{ form.get('email', '') }}">
+    </div>
+    <div>
+      <label for="phone">{{ t('auth.phone') }}</label>
+      <input id="phone" name="phone" type="tel" maxlength="40" value="{{ form.get('phone', '') }}">
+    </div>
+    <div>
+      <label for="password">{{ t('auth.password') }} *</label>
+      <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+    </div>
+    <div>
+      <label for="confirm_password">{{ t('auth.confirm_password') }} *</label>
+      <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">{{ t('auth.btn_create_account') }}</button>
+      <a class="btn" href="{{ url_for('auth.login') }}">{{ t('auth.have_account') }}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

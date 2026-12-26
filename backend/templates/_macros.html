@@ -1,0 +1,14 @@
+{% macro kpi(label, value, hint="") %}
+<div class="kpi">
+  <span class="kpi-label">{{ label }}</span>
+  <strong class="kpi-value">{{ value }}</strong>
+  {% if hint %}<span class="kpi-hint">{{ hint }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro chart(image, title, note="") %}
+<section class="card chart-card">
+  <img src="data:image/png;base64,{{ image }}" alt="{{ title }}">
+  {% if note %}<p class="note">{{ note }}</p>{% endif %}
+</section>
+{% endmacro %}

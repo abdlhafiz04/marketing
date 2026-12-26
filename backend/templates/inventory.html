@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.inventory') }}{% endblock %}
+{% block heading %}{{ t('nav.inventory') }}{% endblock %}
+
+{% block content %}
+{% if result.status != 'ok' %}
+  <div class="card empty-state">
+    <h2>Inventory tracking needs product data</h2>
+    <p class="muted">{{ result.reason }}</p>
+    <a class="btn btn-primary" href="{{ url_for('upload.upload_page') }}">Upload Dataset</a>
+  </div>
+{% else %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Products Tracked</span>
+      <strong class="kpi-value">{{ result.total_products }}</strong>
+      <span class="kpi-sub">Over {{ result.span_days }} days of sales{% if result.has_stock_data %} ({{ result.matched_products }} matched){% endif %}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Available Stock Units</span>
+      <strong class="kpi-value">{{ result.total_stock_units if result.has_stock_data else '—' }}</strong>
+      <span class="kpi-sub">{{ result.inventory_source if result.has_stock_data else 'No stock snapshot connected' }}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Fast-Moving Items</span>
+      <strong class="kpi-value">{{ result.fast_moving|length }}</strong>
+      <span class="kpi-sub">Above median daily velocity</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Low-Stock Alerts</span>
+      <strong class="kpi-value">{{ result.low_stock_count if result.has_stock_data else '—' }}</strong>
+      <span class="kpi-sub">{{ ('At or below threshold') if result.has_stock_data else 'No Stock Quantity data' }}</span>
+    </div>
+  </div>
+
+  {% if result.warnings %}
+    {% for warning in result.warnings %}
+      <div class="flash flash-info" role="status">{{ warning }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="card">
+    <form method="post" action="{{ url_for('bi.upload_inventory') }}" enctype="multipart/form-data" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="inventory_file"><strong>Attach Inventory CSV / Excel:</strong></label>
+      <input type="file" id="inventory_file" name="inventory_file" accept=".csv,.xlsx" required>
+      <button type="submit" class="btn btn-primary btn-sm">Upload Inventory</button>
+    </form>
+    <p class="muted">Expected columns: <code>Product Name</code>, <code>Stock Quantity</code>, and optional <code>Category</code> / <code>Reorder Level</code> (matching <code>data/sample_inventory.csv</code>). Sample inventory is never applied to unrelated uploaded sales datasets.</p>
+  </div>
+
+  {% if result.has_stock_data %}
+    <div class="card">
+      <p class="muted"><strong>Inventory source:</strong> {{ result.inventory_source }}. Available stock balances are tracked separately from sold and refunded quantities.</p>
+      <form method="get" class="inline-form">
+        <label for="threshold">Low-stock threshold (units):</label>
+        <input type="number" id="threshold" name="threshold" min="1" max="1000" value="{{ result.low_stock_threshold }}" class="input-sm">
+        <label for="target_days">Target coverage (days):</label>
+        <input type="number" id="target_days" name="target_days" min="7" max="180" value="{{ result.target_days }}" class="input-sm">
+        <button type="submit" class="btn btn-primary btn-sm">Update</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>Product Stock, Movement &amp; Reorder Overview</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th class="num">Units Sold</th>
+            <th class="num">Refunded</th>
+            <th class="num">Daily Velocity</th>
+            <th>Movement</th>
+            {% if result.has_stock_data %}
+              <th class="num">Stock Balance</th>
+              <th class="num">Threshold</th>
+              <th class="num">Est. Days Left</th>
+              <th class="num">Reorder Qty ({{ result.target_days }}d)</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in result.products %}
+            <tr>
+              <td><strong>{{ p.product }}</strong></td>
+              <td class="num">{{ p.units_sold|round(0)|int }}</td>
+              <td class="num">{{ p.units_refunded|round(0)|int }}</td>
+              <td class="num">{{ '%.2f'|format(p.daily_velocity) }}</td>
+              <td>
+                <span class="badge {{ 'badge-success' if p.movement == 'Fast-moving' else 'badge-muted' }}">{{ p.movement }}</span>
+              </td>
+              {% if result.has_stock_data %}
+                <td class="num">
+                  {{ p.stock_qty|round(0)|int if p.stock_qty is not none else '—' }}
+                  {% if p.low_stock %}<span class="badge badge-warn">Low</span>{% endif %}
+                </td>
+                <td class="num">{{ p.effective_threshold|round(0)|int if p.effective_threshold is not none else '—' }}</td>
+                <td class="num">{{ p.days_to_stockout if p.days_to_stockout is not none else '—' }}</td>
+                <td class="num">{{ p.reorder_qty if p.reorder_qty is not none else '—' }}</td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

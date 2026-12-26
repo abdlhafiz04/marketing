@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 120" fill="none">
+  <g>
+  <polygon points="60,6 108,33 108,87 60,114 12,87 12,33" fill="#0F172A" stroke="#10B981" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M30 40 L46 64 L46 84" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M62 40 L46 64" stroke="#34D399" stroke-width="8" stroke-linecap="round"/>
+  <path d="M64 40 L64 84" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M88 40 L88 84" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M64 62 L88 62" stroke="#10B981" stroke-width="8" stroke-linecap="round"/>
+  <path d="M28 92 L48 92 L58 80 L68 94 L82 78 L92 78" stroke="#34D399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+</g>
+  <text x="136" y="64" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="800" fill="#FFFFFF" letter-spacing="-1">Market<tspan fill="#34D399">Mind</tspan></text>
+  <text x="138" y="90" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#CBD5E1" letter-spacing="2.2">YH · RETAIL INTELLIGENCE</text>
+</svg>

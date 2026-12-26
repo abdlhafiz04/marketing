@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.reports') }}{% endblock %}
+{% block heading %}{{ t('nav.reports') }}{% endblock %}
+
+{% block content %}
+<div class="card intro-card">
+  <h2>Export Business Reports</h2>
+  <p class="muted">Download formatted, presentation-ready reports generated live from <strong>{{ dataset.original_filename }}</strong>. Every number matches your active dataset.</p>
+</div>
+
+<div class="card-grid-2">
+  <div class="card report-card">
+    <div class="report-badge excel-badge">XLSX</div>
+    <h3>Complete Excel Workbook</h3>
+    <p class="muted">Multi-sheet styled spreadsheet containing Executive Summary, Top Categories, Top Products, Customer Segments, Sales Forecast, Inventory, and Profitability (when cost data exists).</p>
+    <a class="btn btn-primary" href="{{ url_for('bi.export_report', fmt='excel', type='Complete_Business') }}">Download Excel Report (.xlsx)</a>
+  </div>
+
+  <div class="card report-card">
+    <div class="report-badge pdf-badge">PDF</div>
+    <h3>Executive Summary PDF</h3>
+    <p class="muted">Clean printable PDF report with KPI summary, top categories, top products, customer segmentation summary, forecast table, and most profitable items when available.</p>
+    <a class="btn btn-primary" href="{{ url_for('bi.export_report', fmt='pdf', type='Executive_Summary') }}">Download PDF Report (.pdf)</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Automated Report Scheduler{% endblock %}
+{% block heading %}Automated Report Scheduler{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Create Report Schedule</h2>
+  <p class="muted">Scheduled reports are generated locally and saved in your account history with an in-app notification. No external email service is required or falsely claimed.</p>
+  <form method="post" action="{{ url_for('duof5.scheduler_create') }}" class="sim-grid" style="margin-top:0.85rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="sched_dataset">Dataset</label>
+      <select id="sched_dataset" name="dataset_id">
+        <option value="">Active Dataset (Default)</option>
+        {% for d in datasets %}
+          <option value="{{ d.id }}">{{ d.original_filename }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="sched_type">Report Type</label>
+      <select id="sched_type" name="report_type">
+        {% for key, meta in export_types.items() %}
+          <option value="{{ key }}">{{ meta.label if meta is mapping else meta }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="sched_fmt">Format</label>
+      <select id="sched_fmt" name="format">
+        <option value="pdf">PDF (.pdf)</option>
+        <option value="excel">Excel (.xlsx)</option>
+        <option value="csv">CSV (.csv)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sched_freq">Frequency</label>
+      <select id="sched_freq" name="frequency">
+        <option value="daily">Daily</option>
+        <option value="weekly" selected>Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sched_time">Time</label>
+      <input id="sched_time" type="time" name="run_time" value="08:00">
+    </div>
+    <div class="field" style="display:flex; align-items:flex-end;">
+      <button type="submit" class="btn btn-primary">Create Schedule</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Active Schedules</h2>
+  {% if schedules %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Report</th>
+          <th>Format</th>
+          <th>Frequency</th>
+          <th>Next Run</th>
+          <th>Last Run</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedules %}
+        <tr>
+          <td>{{ s.report_type }}</td>
+          <td>{{ s.format|upper }}</td>
+          <td>{{ s.frequency|capitalize }} ({{ s.run_time }})</td>
+          <td>{{ s.next_run_at or '—' }}</td>
+          <td>{{ s.last_run_at or 'Never' }}</td>
+          <td><span class="badge">{{ s.status|upper }}</span></td>
+          <td>
+            <div class="chip-list">
+              <form method="post" action="{{ url_for('duof5.scheduler_run', schedule_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-primary">Run Now</button>
+              </form>
+              <form method="post" action="{{ url_for('duof5.scheduler_toggle', schedule_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm">{{ 'Pause' if s.status == 'active' else 'Resume' }}</button>
+              </form>
+              <form method="post" action="{{ url_for('duof5.scheduler_delete', schedule_id=s.id) }}" data-confirm="Delete this schedule?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No report schedules configured yet.</p>
+  {% endif %}
+</section>
+
+{% if reports %}
+<section class="card">
+  <h2>Recent Generated Reports</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Report Type</th>
+          <th>Format</th>
+          <th>Filename</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td>{{ r.report_type }}</td>
+          <td>{{ r.format|upper }}</td>
+          <td><code>{{ r.filename }}</code></td>
+          <td>{{ r.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

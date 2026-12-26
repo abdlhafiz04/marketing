@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ t('forecast.title') }}
+{% if result.model_comparison %}
+<div class="card">
+  <h2>Model Comparison (Time-Ordered Validation)</h2>
+  <p class="muted">MarketMind evaluates each candidate strictly on the last 20% of historical periods and selects the winner solely by <strong>lowest test MAE</strong> — never by complexity. Winning model: <strong>{{ result.selected_model }}</strong>.</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th class="num">Test MAE</th>
+          <th class="num">Test RMSE</th>
+          <th class="num">Test MAPE</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in result.model_comparison %}
+          <tr>
+            <td><strong>{{ row.model }}</strong></td>
+            <td class="num">{{ row.mae|money }}</td>
+            <td class="num">{{ row.rmse|money }}</td>
+            <td class="num">{{ ('%.1f%%'|format(row.mape)) if row.mape is not none else '—' }}</td>
+            <td>{% if row.selected %}<span class="badge badge-success">Selected</span>{% else %}<span class="badge badge-muted">Candidate</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block heading %}{{ t('forecast.heading') }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ t('forecast.settings_title') }}</h2>
+  <form method="get" class="inline-form" data-loading>
+    <label>{{ t('forecast.interval') }}
+      <select name="frequency">
+        {% for key in settings %}
+          <option value="{{ key }}" {{ 'selected' if key == frequency }}>{{ t('forecast.' + key) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{{ t('forecast.horizon') }}
+      <input type="number" name="horizon" min="1" max="{{ settings[frequency].max_horizon }}" value="{{ horizon }}">
+    </label>
+    <button class="btn btn-primary" type="submit">{{ t('forecast.btn_update') }}</button>
+  </form>
+  <p class="note">{{ t('forecast.tech_note') }}</p>
+</section>
+
+{% if result.status == "insufficient" %}
+  {% set period_label = t('forecast.period_week') if frequency == 'weekly' else t('forecast.period_month') %}
+  <div class="card empty">
+    <h3>{{ t('forecast.insufficient_title') }}</h3>
+    <p>{{ t('forecast.insufficient_msg', available=result.available, period=period_label, required=result.required) }}</p>
+  </div>
+{% else %}
+  {% set period_label = t('forecast.period_week') if frequency == 'weekly' else t('forecast.period_month') %}
+  {{ ui.chart(chart, t('forecast.chart_title')) }}
+
+  <section class="grid-2">
+    <article class="card">
+      <h3>{{ t('forecast.accuracy_title') }}</h3>
+      <p>{{ t('forecast.accuracy_desc', train=result.periods_train, period=period_label, test=result.periods_test) }}</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ t('forecast.col_measure') }}</th><th>{{ t('forecast.col_model') }}</th><th>{{ t('forecast.col_baseline') }}</th></tr></thead>
+        <tbody>
+          <tr><td>{{ t('forecast.mae') }}</td><td>{{ result.metrics.mae|money }}</td><td>{{ result.baseline_metrics.mae|money }}</td></tr>
+          <tr><td>{{ t('forecast.rmse') }}</td><td>{{ result.metrics.rmse|money }}</td><td>{{ result.baseline_metrics.rmse|money }}</td></tr>
+          <tr><td>{{ t('forecast.mape') }}</td>
+              <td>{{ "%.1f"|format(result.metrics.mape) ~ "%" if result.metrics.mape is not none else t('forecast.not_available') }}</td>
+              <td>{{ "%.1f"|format(result.baseline_metrics.mape) ~ "%" if result.baseline_metrics.mape is not none else t('forecast.not_available') }}</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note" style="margin-top: .6rem;">{{ t('forecast.baseline_note') }}</p>
+      {% for note_key in result.note_keys %}
+        <div class="flash flash-info">{{ t(note_key) }}</div>
+      {% endfor %}
+    </article>
+
+    <article class="card">
+      <h3>{{ t('forecast.table_title') }}</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ t('forecast.col_start') }}</th><th>{{ t('forecast.col_forecast') }}</th><th>{{ t('forecast.col_range') }}</th></tr></thead>
+        <tbody>
+        {% for row in result.forecast.to_dict("records") %}
+          <tr>
+            <td>{{ row.period_start.strftime("%Y-%m-%d") }}</td>
+            <td><strong>{{ row.forecast|money }}</strong></td>
+            <td>{{ row.lower|money }} {{ t('forecast.to') }} {{ row.upper|money }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </article>
+  </section>
+  <div class="flash flash-info">{{ t('forecast.disclaimer') }}</div>
+{% endif %}
+{% endblock %}

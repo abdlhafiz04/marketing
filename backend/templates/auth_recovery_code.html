@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.recovery_title') }}{% endblock %}
+{% block heading %}{{ t('auth.recovery_title') }}{% endblock %}
+{% block content %}
+<section class="card" style="max-width: 620px; margin: 2rem auto;">
+  <h2>{{ t('auth.recovery_heading_reset') if reason == 'reset' else t('auth.recovery_heading_new') }}</h2>
+  <p class="muted">{{ t('auth.recovery_warn') }}</p>
+
+  <div class="recovery-code-box" id="recovery-code-value">{{ recovery_code }}</div>
+
+  <div class="actions">
+    <button type="button" class="btn btn-primary" id="copy-recovery-btn">{{ t('auth.btn_copy_code') }}</button>
+    <button type="button" class="btn" id="download-recovery-btn">{{ t('auth.btn_download_code') }}</button>
+    <button type="button" class="btn" id="print-recovery-btn">{{ t('auth.btn_print_code') }}</button>
+    <a class="btn" href="{{ url_for('auth.workspace') if current_customer else url_for('auth.login') }}">
+      {{ t('auth.btn_continue_workspace') if current_customer else t('auth.btn_sign_in') }}
+    </a>
+  </div>
+  <p id="copy-status" class="muted" style="margin-top: 0.65rem;" aria-live="polite"></p>
+</section>
+
+<script>
+(function () {
+  var codeEl = document.getElementById("recovery-code-value");
+  var statusEl = document.getElementById("copy-status");
+  var code = codeEl ? codeEl.textContent.trim() : "";
+
+  function fallbackCopy() {
+    var ta = document.createElement("textarea");
+    ta.value = code;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    if (statusEl) statusEl.textContent = "{{ t('auth.code_copied') }}";
+  }
+
+  var copyBtn = document.getElementById("copy-recovery-btn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function () {
+          if (statusEl) statusEl.textContent = "{{ t('auth.code_copied') }}";
+        }, fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+  }
+
+  var dlBtn = document.getElementById("download-recovery-btn");
+  if (dlBtn) {
+    dlBtn.addEventListener("click", function () {
+      var content = "MarketMind Account Recovery Code\n"
+        + "Email: {{ email }}\n"
+        + "Recovery Code: " + code + "\n\n"
+        + "Store this code in a safe place. It is single-use and will not be shown again.\n";
+      var blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "MarketMind_Recovery_Code.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  var printBtn = document.getElementById("print-recovery-btn");
+  if (printBtn) {
+    printBtn.addEventListener("click", function () {
+      window.print();
+    });
+  }
+})();
+</script>
+{% endblock %}

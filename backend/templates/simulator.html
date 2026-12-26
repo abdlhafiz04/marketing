@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}What-If Business Simulator{% endblock %}
+{% block heading %}What-If Business Simulator{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Hypothetical Scenario Controls</h2>
+  <p class="muted">{{ result.disclaimer }} Your uploaded dataset <strong>{{ dataset.original_filename }}</strong> is never modified.</p>
+  <form method="get" action="{{ url_for('duof5.simulator') }}" class="sim-grid" style="margin-top:0.85rem;">
+    <div class="field">
+      <label for="price_pct">Price Change (%)</label>
+      <input id="price_pct" type="number" step="0.5" min="-80" max="200" name="price_pct" value="{{ result.inputs.price_pct }}">
+    </div>
+    <div class="field">
+      <label for="volume_pct">Sales Volume Change (%)</label>
+      <input id="volume_pct" type="number" step="0.5" min="-80" max="200" name="volume_pct" value="{{ result.inputs.volume_pct }}">
+    </div>
+    <div class="field">
+      <label for="cost_pct">Cost Change (%)</label>
+      <input id="cost_pct" type="number" step="0.5" min="-80" max="200" name="cost_pct" value="{{ result.inputs.cost_pct }}">
+    </div>
+    <div class="field">
+      <label for="demand_pct">Demand Shift (%)</label>
+      <input id="demand_pct" type="number" step="0.5" min="-80" max="200" name="demand_pct" value="{{ result.inputs.demand_pct }}">
+    </div>
+    <div class="field">
+      <label for="customer_pct">Customer Count Shift (%)</label>
+      <input id="customer_pct" type="number" step="0.5" min="-80" max="200" name="customer_pct" value="{{ result.inputs.customer_pct }}">
+    </div>
+    <div class="field" style="display:flex; align-items:flex-end; gap:0.5rem;">
+      <button type="submit" class="btn btn-primary">Run Simulation</button>
+      <a class="btn" href="{{ url_for('duof5.simulator') }}">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <span class="kpi-label">Baseline Revenue</span>
+    <strong class="kpi-value">{{ result.baseline.revenue|money }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Simulated Revenue</span>
+    <strong class="kpi-value {{ 'delta-up' if result.delta.revenue > 0 else ('delta-down' if result.delta.revenue < 0 else '') }}">{{ result.simulated.revenue|money }}</strong>
+    <small class="muted">{{ '+' if result.delta.revenue_pct > 0 else '' }}{{ '%.1f'|format(result.delta.revenue_pct) }}%</small>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Revenue Delta</span>
+    <strong class="kpi-value {{ 'delta-up' if result.delta.revenue > 0 else ('delta-down' if result.delta.revenue < 0 else '') }}">{{ '+' if result.delta.revenue > 0 else '' }}{{ result.delta.revenue|money }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Simulated Profit</span>
+    <strong class="kpi-value">{% if result.has_cost %}{{ result.simulated.profit|money }}{% else %}No Cost Col{% endif %}</strong>
+    {% if result.has_cost %}
+      <small class="muted">Delta: {{ '+' if result.delta.profit > 0 else '' }}{{ result.delta.profit|money }}</small>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card">
+  <h2>Before vs After Summary</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Baseline</th>
+          <th>Simulated</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Revenue</td><td>{{ result.baseline.revenue|money }}</td><td>{{ result.simulated.revenue|money }}</td></tr>
+        <tr><td>Quantity Sold</td><td>{{ result.baseline.quantity|num }}</td><td>{{ result.simulated.quantity|num }}</td></tr>
+        <tr><td>Transactions</td><td>{{ result.baseline.transactions|num }}</td><td>{{ result.simulated.transactions|num }}</td></tr>
+        {% if result.has_cost %}
+        <tr><td>Total Cost</td><td>{{ result.baseline.cost|money }}</td><td>{{ result.simulated.cost|money }}</td></tr>
+        <tr><td>Gross Profit</td><td>{{ result.baseline.profit|money }}</td><td>{{ result.simulated.profit|money }}</td></tr>
+        <tr><td>Margin %</td><td>{{ '%.1f'|format(result.baseline.margin_pct) }}%</td><td>{{ '%.1f'|format(result.simulated.margin_pct) }}%</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if result.categories %}
+<section class="card">
+  <h2>Category Impact (Hypothetical)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Baseline Revenue</th>
+          <th>Simulated Revenue</th>
+          <th>Delta</th>
+          <th>% Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in result.categories %}
+        <tr>
+          <td>{{ c.category }}</td>
+          <td>{{ c.base_revenue|money }}</td>
+          <td>{{ c.sim_revenue|money }}</td>
+          <td class="{{ 'delta-up' if c.delta > 0 else ('delta-down' if c.delta < 0 else '') }}">{{ c.delta|money }}</td>
+          <td>{{ '%.1f'|format(c.delta_pct) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t('insights.title') }}{% endblock %}
+{% block heading %}{{ t('insights.heading') }}{% endblock %}
+{% block content %}
+<p class="lead">{{ t('insights.lead') }}</p>
+{% if not items %}
+  <div class="card empty">
+    <h3>{{ t('insights.empty_title') }}</h3>
+    <p>{{ t('insights.empty_desc') }}</p>
+  </div>
+{% endif %}
+<section class="grid-2">
+  {% for item in items %}
+    <article class="card">
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.text }}</p>
+      <details><summary>{{ t('insights.how_label') }}</summary><p class="note">{{ item.how }}</p></details>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.forgot_title') }}{% endblock %}
+{% block heading %}{{ t('auth.forgot_title') }}{% endblock %}
+{% block content %}
+<section class="card" style="max-width: 520px; margin: 2rem auto;">
+  <h2>Recover Account &amp; Reset Password</h2>
+  <p class="muted">{{ t('auth.forgot_desc') }}</p>
+  <form method="post" action="{{ url_for('auth.forgot_password') }}" class="stack" style="margin-top: 1rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="email" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">Registered {{ t('auth.email') }} *</label>
+      <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@business.com" style="width: 100%;">
+    </div>
+    <div>
+      <label for="recovery_code" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('auth.recovery_code_label') }} *</label>
+      <input id="recovery_code" name="recovery_code" type="text" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" style="width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.06em;">
+    </div>
+    <div>
+      <label for="password" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('auth.new_password') }} *</label>
+      <div class="pw-wrap">
+        <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        <button type="button" class="pw-toggle" data-toggle-password="password" aria-label="Toggle password visibility">Show</button>
+      </div>
+    </div>
+    <div>
+      <label for="confirm_password" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('auth.confirm_password') }} *</label>
+      <div class="pw-wrap">
+        <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+        <button type="button" class="pw-toggle" data-toggle-password="confirm_password" aria-label="Toggle password visibility">Show</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">{{ t('auth.btn_update_password') }}</button>
+      <a class="btn" href="{{ url_for('auth.login') }}">{{ t('auth.btn_sign_in') }}</a>
+    </div>
+    <p class="muted" style="margin-top: 0.5rem; font-size: 0.84rem;">{{ t('auth.forgot_admin_help') }}</p>
+  </form>
+</section>
+{% endblock %}

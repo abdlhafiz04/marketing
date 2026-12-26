@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Anomaly Detection{% endblock %}
+{% block heading %}Anomaly Detection{% endblock %}
+{% block content %}
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+    <div>
+      <h2>{{ dataset.original_filename }}</h2>
+      <p class="muted">Method: <strong>{{ result.method }}</strong></p>
+      <p class="muted" style="font-size:0.86rem;">{{ result.disclaimer }}</p>
+    </div>
+    <div class="chip-list">
+      <a class="btn btn-sm" href="{{ url_for('duof5.export_anomalies', fmt='csv') }}">Export CSV</a>
+      <a class="btn btn-sm" href="{{ url_for('duof5.export_anomalies', fmt='excel') }}">Export Excel</a>
+      <a class="btn btn-sm btn-primary" href="{{ url_for('duof5.export_anomalies', fmt='pdf') }}">Export PDF</a>
+    </div>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <article class="kpi-card">
+    <span class="kpi-label">Total Flagged</span>
+    <strong class="kpi-value">{{ result.summary.total|num }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">High Severity</span>
+    <strong class="kpi-value delta-down">{{ result.summary.high|num }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Medium Severity</span>
+    <strong class="kpi-value">{{ result.summary.medium|num }}</strong>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Low Severity</span>
+    <strong class="kpi-value">{{ result.summary.low|num }}</strong>
+  </article>
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+    <h2 style="margin:0;">Detected Anomalies</h2>
+    <div class="chip-list">
+      {% for sev in ['all', 'high', 'medium', 'low'] %}
+        <a class="btn btn-sm {{ 'btn-primary' if severity == sev }}" href="{{ url_for('duof5.anomalies', severity=sev) }}">{{ sev|capitalize }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if result.anomalies %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Date</th>
+          <th>Target</th>
+          <th>Observed</th>
+          <th>Expected</th>
+          <th>Deviation</th>
+          <th>Severity</th>
+          <th>Method</th>
+          <th>Explanation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in result.anomalies %}
+        <tr>
+          <td>{{ a.type }}</td>
+          <td>{{ a.date or '—' }}</td>
+          <td>{{ a.target }}</td>
+          <td>{{ a.observed|money }}</td>
+          <td>{{ a.expected|money }}</td>
+          <td>{% if a.deviation_pct is not none %}{{ '%.1f'|format(a.deviation_pct) }}%{% else %}—{% endif %}</td>
+          <td><span class="badge badge-{{ 'danger' if a.severity == 'high' else ('warn' if a.severity == 'medium' else 'info') }}">{{ a.severity|upper }}</span></td>
+          <td>{{ a.method }}</td>
+          <td>{{ a.explanation }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No anomalies match the selected severity filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.profitability') }}{% endblock %}
+{% block heading %}{{ t('nav.profitability') }}{% endblock %}
+
+{% block content %}
+{% if result.status != 'ok' %}
+  <div class="card empty-state">
+    <h2>Cost data required for profit calculations</h2>
+    <p class="muted">{{ result.reason }}</p>
+    <a class="btn btn-primary" href="{{ url_for('upload.upload_page') }}">Upload File with Unit Cost</a>
+  </div>
+{% else %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Total Revenue</span>
+      <strong class="kpi-value">{{ result.total_revenue|money }}</strong>
+      <span class="kpi-sub">Gross sales across {{ result.rows_analyzed|num }} rows</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Total Cost</span>
+      <strong class="kpi-value">{{ result.total_cost|money }}</strong>
+      <span class="kpi-sub">Unit cost &times; quantity sold</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Total Profit</span>
+      <strong class="kpi-value">{{ result.total_profit|money }}</strong>
+      <span class="kpi-sub">Revenue minus cost</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Gross Margin</span>
+      <strong class="kpi-value">{{ '%.1f'|format(result.margin_pct) }}%</strong>
+      <span class="kpi-sub">Profit &divide; Revenue &times; 100</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Most Profitable Products</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th class="num">Revenue</th>
+            <th class="num">Cost</th>
+            <th class="num">Profit</th>
+            <th class="num">Margin %</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in result.top_products %}
+            <tr>
+              <td><strong>{{ p.product }}</strong></td>
+              <td class="num">{{ p.revenue|money }}</td>
+              <td class="num">{{ p.cost|money }}</td>
+              <td class="num"><strong>{{ p.profit|money }}</strong></td>
+              <td class="num"><span class="badge {{ 'badge-success' if p.margin_pct >= 20 else 'badge-muted' }}">{{ '%.1f'|format(p.margin_pct) }}%</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

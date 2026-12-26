@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t('overview.title') }}{% endblock %}
+{% block heading %}{{ t('overview.heading') }}{% endblock %}
+{% block content %}
+<nav class="stepper" aria-label="Upload steps">
+  <span class="step done">{{ t('upload.step_1') }}</span>
+  <span class="step done">{{ t('upload.step_2') }}</span>
+  <span class="step active">{{ t('upload.step_3') }}</span>
+</nav>
+
+<section class="card">
+  <h2>{{ dataset.original_filename }}{% if dataset.is_sample %} <span class="tag">{{ t('overview.synthetic_tag') }}</span>{% endif %}</h2>
+  <div class="kpi-grid small">
+    <div class="kpi"><span class="kpi-label">{{ t('overview.rows_original') }}</span><strong class="kpi-value">{{ report.rows_original|num }}</strong></div>
+    <div class="kpi"><span class="kpi-label">{{ t('overview.rows_final') }}</span><strong class="kpi-value">{{ report.rows_final|num }}</strong></div>
+    <div class="kpi"><span class="kpi-label">{{ t('overview.rows_removed') }}</span><strong class="kpi-value">{{ report.rows_removed|num }}</strong></div>
+    <div class="kpi"><span class="kpi-label">{{ t('overview.date_range') }}</span><strong class="kpi-value small-text">{{ report.date_min }} {{ t('overview.date_to') }} {{ report.date_max }}</strong></div>
+  </div>
+  <p class="note">{{ t('overview.safe_note') }}</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('analytics.dashboard') }}">{{ t('overview.btn_go_dashboard') }}</a>
+  </div>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <h3>{{ t('overview.actions_title') }}</h3>
+    <ul>{% for action in report.actions %}<li>{{ action }}</li>{% endfor %}</ul>
+    {% if not report.actions %}<p>{{ t('overview.no_actions') }}</p>{% endif %}
+  </article>
+  <article class="card">
+    <h3>{{ t('overview.warnings_title') }}</h3>
+    {% if report.warnings %}<ul>{% for warning in report.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+    {% else %}<p>{{ t('overview.no_warnings') }}</p>{% endif %}
+  </article>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <h3>{{ t('overview.chosen_title') }}</h3>
+    <div class="table-wrap"><table><thead><tr><th>{{ t('overview.col_app_field') }}</th><th>{{ t('overview.col_your_col') }}</th></tr></thead>
+    <tbody>{% for label, column in mapping_rows %}<tr><td>{{ label }}</td><td>{{ column }}</td></tr>{% endfor %}</tbody></table></div>
+  </article>
+  <article class="card">
+    <h3>{{ t('overview.missing_title') }}</h3>
+    <div class="table-wrap"><table><thead><tr><th>{{ t('overview.col_field') }}</th><th>{{ t('overview.col_missing') }}</th></tr></thead>
+    <tbody>{% for item in report.missing %}<tr><td>{{ item.column }}</td><td>{{ item.missing|num }}</td></tr>{% endfor %}</tbody></table></div>
+  </article>
+</section>
+
+<section class="card">
+  <h3>{{ t('overview.preview_title') }}</h3>
+  <div class="table-wrap"><table>
+    <thead><tr>{% for name in columns %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

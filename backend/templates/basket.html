@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.basket') }}{% endblock %}
+{% block heading %}{{ t('nav.basket') }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Apriori Association Rules</h2>
+  <p class="muted">Discover which products customers frequently buy together on the same receipt. Adjust minimum support and confidence to refine the rules.</p>
+  <form method="get" class="inline-form">
+    <label for="min_support">Min Support:</label>
+    <input type="number" step="0.005" min="0.005" max="0.5" id="min_support" name="min_support" value="{{ request.args.get('min_support', '0.02') }}" class="input-sm">
+    <label for="min_confidence">Min Confidence:</label>
+    <input type="number" step="0.05" min="0.05" max="0.95" id="min_confidence" name="min_confidence" value="{{ request.args.get('min_confidence', '0.20') }}" class="input-sm">
+    <button type="submit" class="btn btn-primary btn-sm">Run Apriori</button>
+  </form>
+</div>
+
+{% if result.status != 'ok' %}
+  <div class="card empty-state">
+    <h3>Cannot generate rules yet</h3>
+    <p class="muted">{{ result.reason }}</p>
+  </div>
+{% else %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Total Baskets</span>
+      <strong class="kpi-value">{{ result.total_baskets|num }}</strong>
+      <span class="kpi-sub">Unique transactions</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Multi-Item Baskets</span>
+      <strong class="kpi-value">{{ result.multi_item_baskets|num }}</strong>
+      <span class="kpi-sub">Receipts with 2+ products</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Frequent Products</span>
+      <strong class="kpi-value">{{ result.frequent_item_count }}</strong>
+      <span class="kpi-sub">Meeting support threshold</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Rules Found</span>
+      <strong class="kpi-value">{{ result.rules|length }}</strong>
+      <span class="kpi-sub">Sorted by highest Lift</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Frequently Bought Together</h2>
+    {% if result.rules %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>If Customer Buys</th>
+              <th>They Often Also Buy</th>
+              <th class="num">Receipts</th>
+              <th class="num">Support</th>
+              <th class="num">Confidence</th>
+              <th class="num">Lift</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in result.rules %}
+              <tr>
+                <td><strong>{{ r.antecedent }}</strong></td>
+                <td>{{ r.consequent }}</td>
+                <td class="num">{{ r.count }}</td>
+                <td class="num">{{ r.support_pct }}%</td>
+                <td class="num">{{ r.confidence_pct }}%</td>
+                <td class="num"><span class="badge {{ 'badge-success' if r.lift >= 1.2 else 'badge-muted' }}">{{ '%.2f'|format(r.lift) }}&times;</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No pairs passed both thresholds. Try lowering Min Support or Min Confidence.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.logs_title') }}{% endblock %}
+{% block heading %}{{ t('admin.logs_title') }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="actions" style="margin-bottom: 1rem;">
+    <a class="btn btn-sm" href="{{ url_for('admin.dashboard') }}">{{ t('admin.btn_back_dashboard') }}</a>
+  </div>
+  {% if log_lines %}
+    <pre style="max-height: 600px; overflow: auto; font-size: 0.8rem; background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 6px;">{{ log_lines|join('\n') }}</pre>
+  {% else %}
+    <p class="muted">{{ t('admin.no_logs') }}</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}{{ t('mapping.title') }}{% endblock %}
+{% block heading %}{{ t('mapping.heading') }}{% endblock %}
+{% block content %}
+<nav class="stepper" aria-label="Upload steps">
+  <span class="step done">{{ t('upload.step_1') }}</span>
+  <span class="step active">{{ t('upload.step_2') }}</span>
+  <span class="step">{{ t('upload.step_3') }}</span>
+</nav>
+
+{% if validation and validation.confidence is defined %}
+<section class="card">
+  <div class="section-header">
+    <h3>{{ t('mapping.confidence_label') }}: {{ validation.confidence }}/100 ({{ validation.confidence_band|upper }})</h3>
+    {% if validation.requires_verification %}<span class="badge badge-warn">Needs Review</span>{% else %}<span class="badge badge-success">Looks Good</span>{% endif %}
+  </div>
+  {% if extraction_warnings %}
+    <ul style="margin: 0.4rem 0 0 1.2rem;">
+      {% for w in extraction_warnings %}<li class="simple-hint">{{ w }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if validation.row_issues %}
+    <div class="table-wrap" style="margin-top: 0.7rem;">
+      <table class="data-table">
+        <thead><tr><th>Row</th><th>Column</th><th>Issue Found</th></tr></thead>
+        <tbody>
+          {% for iss in validation.row_issues[:15] %}
+            <tr><td>{{ iss.row }}</td><td>{{ iss.field }}</td><td>{{ iss.issue }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ dataset.original_filename }}</h2>
+  <div class="kpi-grid small">
+    <div class="kpi"><span class="kpi-label">{{ t('mapping.rows') }}</span><strong class="kpi-value">{{ profile.rows|num }}</strong></div>
+    <div class="kpi"><span class="kpi-label">{{ t('mapping.columns') }}</span><strong class="kpi-value">{{ profile.columns }}</strong></div>
+    <div class="kpi"><span class="kpi-label">{{ t('mapping.duplicates') }}</span><strong class="kpi-value">{{ profile.duplicate_rows|num }}</strong></div>
+  </div>
+  <h3>{{ t('mapping.preview_title') }}</h3>
+  <div class="table-wrap"><table>
+    <thead><tr>{% for name in profile.column_names %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in preview_rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <h3 style="margin-top: 1rem;">{{ t('mapping.missing_title') }}</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t('mapping.col_name') }}</th><th>{{ t('mapping.col_missing') }}</th><th>{{ t('mapping.col_share') }}</th></tr></thead>
+    <tbody>{% for item in profile.missing %}<tr><td>{{ item.column }}</td><td>{{ item.missing|num }}</td><td>{{ item.percent }}%</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>{{ t('mapping.form_title') }}</h2>
+  <p>{{ t('mapping.form_desc') }}</p>
+  <form method="post" data-loading class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mapping-grid" style="margin-top: 0.5rem;">
+      <label>{{ t('mapping.calendar_label') }}
+        <select name="calendar_mode">
+          <option value="gc" {{ 'selected' if (calendar_mode or 'gc') == 'gc' }}>{{ t('mapping.calendar_gc') }}</option>
+          <option value="ec" {{ 'selected' if calendar_mode == 'ec' }}>{{ t('mapping.calendar_ec') }}</option>
+          <option value="auto" {{ 'selected' if calendar_mode == 'auto' }}>{{ t('mapping.calendar_auto') }}</option>
+        </select>
+        <span class="note">
+          {% if profile.calendar_hint and profile.calendar_hint.reason %}
+            Hint: {{ profile.calendar_hint.reason }}
+          {% else %}
+            Choose Ethiopian Calendar (E.C.) if your dates use Meskerem–Pagume years (like 2017–2019).
+          {% endif %}
+        </span>
+      </label>
+      <label>{{ t('mapping.currency_label') }}
+        <input type="text" value="{% if profile.currency_hint.mixed %}MIXED ({{ profile.currency_hint.found|join(', ') }}){% elif profile.currency_hint.detected %}{{ profile.currency_hint.detected }} (Detected){% else %}{{ current_currency or 'ETB' }} (Selected default){% endif %}" readonly>
+        <span class="note">
+          {% if profile.currency_hint.warning %}
+            {{ profile.currency_hint.warning }}
+          {% elif profile.currency_hint.detected %}
+            Currency detected directly from your uploaded file.
+          {% else %}
+            Currency not identified. We are using {{ current_currency or 'ETB' }} because it is your selected business currency.
+          {% endif %}
+        </span>
+      </label>
+    </div>
+  {% if validation and validation.requires_verification %}
+    <h3 style="margin-top: 0.85rem;">{{ t('mapping.editable_title') }}</h3>
+    <p class="simple-hint">{{ t('mapping.editable_desc') }}</p>
+    <div class="table-wrap"><table>
+      <thead><tr>{% for name in columns %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in preview_rows %}
+          {% set r_idx = loop.index0 %}
+          <tr>
+            {% for cell in row %}
+              <td><input type="text" name="cell_{{ r_idx }}_{{ loop.index0 }}" value="{{ cell }}" style="min-width: 110px; padding: 0.3rem 0.45rem;"></td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endif %}
+    <div class="mapping-grid">
+    {% for field, _info in fields.items() %}
+      <label>{{ t('field.' + field + '.label') }}
+        <select name="map_{{ field }}">
+          <option value="">{{ t('mapping.not_in_file') }}</option>
+          {% for column in columns %}<option value="{{ column }}" {{ 'selected' if selected.get(field) == column }}>{{ column }}</option>{% endfor %}
+        </select>
+        <span class="note">{{ t('field.' + field + '.help') }}</span>
+      </label>
+    {% endfor %}
+    </div>
+    <div class="mapping-date-row" style="margin-top: 1rem;">
+      <label for="date_format"><strong>{{ t('mapping.date_format_label') }}</strong>
+        <select id="date_format" name="date_format">
+          <option value="auto" {{ 'selected' if (date_mode or 'auto') == 'auto' }}>{{ t('mapping.date_auto') }}</option>
+          <option value="day_first" {{ 'selected' if date_mode == 'day_first' }}>{{ t('mapping.date_dayfirst') }}</option>
+          <option value="month_first" {{ 'selected' if date_mode == 'month_first' }}>{{ t('mapping.date_monthfirst') }}</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions"><button class="btn btn-primary btn-lg" type="submit">{{ t('mapping.btn_submit') }}</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}{{ t('account.title') }}{% endblock %}
+{% block heading %}{{ t('account.title') }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="section-header">
+    <h2>{{ t('account.profile_title') }}</h2>
+    <span class="badge badge-success">{{ customer.account_status|capitalize if customer.account_status else 'Active' }}</span>
+  </div>
+  <p style="margin-bottom: 0.25rem;"><strong style="color: #fff;">{{ customer.full_name }}</strong> · <span class="muted">{{ customer.email }}</span></p>
+  <p class="muted" style="margin-bottom: 0;">
+    {{ customer.business_name }} ({{ t('auth.size_' ~ customer.business_size) }}){% if customer.phone %} · {{ customer.phone }}{% endif %}
+    {% if customer.created_at %} · Joined {{ customer.created_at[:10] }}{% endif %}
+  </p>
+</section>
+
+<section class="card">
+  <h2>Business Information</h2>
+  <p class="muted">Update your profile details, business name, size, or contact phone. Language preference is controlled by the global selector in the top navigation bar.</p>
+  <form method="post" action="{{ url_for('auth.account') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="profile">
+    <div>
+      <label for="profile_full_name">{{ t('auth.full_name') }}</label>
+      <input id="profile_full_name" name="full_name" type="text" required value="{{ customer.full_name }}">
+    </div>
+    <div>
+      <label for="profile_business_name">{{ t('auth.business_name') }}</label>
+      <input id="profile_business_name" name="business_name" type="text" required value="{{ customer.business_name }}">
+    </div>
+    <div>
+      <label for="profile_business_size">{{ t('auth.business_size') }}</label>
+      <select id="profile_business_size" name="business_size">
+        {% for sz in business_sizes %}
+          <option value="{{ sz }}" {{ 'selected' if customer.business_size == sz }}>{{ t('auth.size_' ~ sz) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="profile_phone">{{ t('auth.phone') }}</label>
+      <input id="profile_phone" name="phone" type="tel" value="{{ customer.phone or '' }}">
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">{{ t('account.btn_save_prefs') }}</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ t('account.prefs_title') }}</h2>
+  <form method="post" action="{{ url_for('auth.account') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="preferences">
+    <div>
+      <label for="preferred_date_format">{{ t('account.date_format') }}</label>
+      <select id="preferred_date_format" name="preferred_date_format">
+        <option value="auto" {{ 'selected' if customer.preferred_date_format == 'auto' }}>Auto</option>
+        <option value="day_first" {{ 'selected' if customer.preferred_date_format == 'day_first' }}>DD/MM/YYYY</option>
+        <option value="month_first" {{ 'selected' if customer.preferred_date_format == 'month_first' }}>MM/DD/YYYY</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">{{ t('account.btn_save_prefs') }}</button>
+    </div>
+  </form>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Security &amp; {{ t('account.password_title') }}</h2>
+    <p class="muted">Use at least 8 characters. Updating your password invalidates older sessions automatically.</p>
+    <form method="post" action="{{ url_for('auth.account') }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+      <div>
+        <label for="current_password" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('account.current_password') }}</label>
+        <div class="pw-wrap">
+          <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-toggle-password="current_password" aria-label="Toggle password visibility">Show</button>
+        </div>
+      </div>
+      <div>
+        <label for="new_password" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('auth.new_password') }}</label>
+        <div class="pw-wrap">
+          <input id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-toggle-password="new_password" aria-label="Toggle password visibility">Show</button>
+        </div>
+      </div>
+      <div>
+        <label for="confirm_password" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('auth.confirm_password') }}</label>
+        <div class="pw-wrap">
+          <input id="confirm_password" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-toggle-password="confirm_password" aria-label="Toggle password visibility">Show</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">{{ t('auth.btn_update_password') }}</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Recovery Code Information</h2>
+    <p class="muted">
+      Your account uses a private, single-use 20-character recovery code stored strictly as a cryptographic hash.
+      For security, existing recovery codes can never be displayed again.
+    </p>
+    <p class="muted">
+      If you lost or want to replace your code, enter your current password below to generate a brand-new code.
+      The previous code will stop working immediately.
+    </p>
+    <form method="post" action="{{ url_for('auth.regenerate_recovery_code') }}" class="stack" data-confirm="Generate a new recovery code and permanently invalidate the old one?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label for="regen_password" style="display:block;font-size:.86rem;font-weight:600;margin-bottom:.3rem;">{{ t('account.current_password') }}</label>
+        <div class="pw-wrap">
+          <input id="regen_password" name="current_password" type="password" required autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-toggle-password="regen_password" aria-label="Toggle password visibility">Show</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-warn">Regenerate Recovery Code</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <div class="section-header">
+    <h2>Uploaded Datasets ({{ datasets|length }})</h2>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('upload.upload_page') }}">{{ t('settings.btn_upload_new') }}</a>
+  </div>
+  {% if datasets %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('settings.col_file') }}</th>
+            <th>{{ t('settings.col_uploaded') }}</th>
+            <th class="num">{{ t('settings.col_rows') }}</th>
+            <th>{{ t('settings.col_status') }}</th>
+            <th>{{ t('settings.col_actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ds in datasets %}
+            <tr>
+              <td>{{ ds.original_filename }}</td>
+              <td>{{ ds.uploaded_at }}</td>
+              <td class="num">{{ ds.row_count|num }}</td>
+              <td>
+                {% if ds.is_active %}
+                  <span class="badge badge-success">{{ t('settings.status_active') }}</span>
+                {% elif ds.status == 'ready' %}
+                  <span class="badge badge-muted">{{ t('settings.status_ready') }}</span>
+                {% else %}
+                  <span class="badge badge-warn">{{ t('settings.status_mapping') }}</span>
+                {% endif %}
+              </td>
+              <td class="row-actions">
+                {% if ds.status == 'ready' and not ds.is_active %}
+                  <form method="post" action="{{ url_for('upload.activate', dataset_id=ds.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm" type="submit">{{ t('settings.btn_use') }}</button>
+                  </form>
+                {% elif ds.status != 'ready' %}
+                  <a class="btn btn-sm" href="{{ url_for('upload.mapping', dataset_id=ds.id) }}">{{ t('settings.btn_continue') }}</a>
+                {% endif %}
+                <form method="post" action="{{ url_for('upload.delete', dataset_id=ds.id) }}" data-confirm="{{ t('settings.confirm_delete') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-danger" type="submit">{{ t('settings.btn_delete') }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">{{ t('settings.no_datasets') }} <a href="{{ url_for('upload.upload_page') }}">{{ t('settings.upload_one') }}</a>.</p>
+  {% endif %}
+</section>
+
+<section class="card" style="border-color: rgba(239, 68, 68, 0.35);">
+  <h2>Account Management — {{ t('account.delete_title') }}</h2>
+  <p class="muted">{{ t('account.delete_desc') }}</p>
+  <form method="post" action="{{ url_for('auth.delete_account') }}" class="form-grid" data-confirm="Permanently delete your account, datasets, and reports? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div>
+      <label for="delete_password">{{ t('account.current_password') }}</label>
+      <div class="pw-wrap">
+        <input id="delete_password" name="password" type="password" required autocomplete="current-password">
+        <button type="button" class="pw-toggle" data-toggle-password="delete_password" aria-label="Toggle password visibility">Show</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-danger">{{ t('account.btn_delete') }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

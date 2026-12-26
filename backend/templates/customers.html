@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ t('customers.title') }}{% endblock %}
+{% block heading %}{{ t('customers.heading') }}{% endblock %}
+{% block content %}
+{% if problem %}
+  <div class="card empty">
+    <h3>{{ t('customers.unavailable_title') }}</h3>
+    <p>{{ problem }}</p>
+    <a class="btn btn-primary" href="{{ url_for('upload.upload_page') }}">{{ t('customers.btn_upload_another') }}</a>
+  </div>
+{% else %}
+  <section class="card">
+    <h2>{{ t('customers.intro_title') }}</h2>
+    <p>{{ t('customers.intro_desc') }}</p>
+    <form method="get" class="inline-form" data-loading>
+      <label>{{ t('customers.num_groups') }}
+        <input type="number" name="k" min="2" max="{{ max_k }}" value="{{ k }}">
+      </label>
+      <button class="btn btn-primary" type="submit">{{ t('customers.btn_update') }}</button>
+    </form>
+    <div class="kpi-grid small">
+      <div class="kpi">
+        <span class="kpi-label">{{ t('customers.kpi_analyzed') }}</span>
+        <strong class="kpi-value">{{ customer_count|num }}</strong>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">{{ t('customers.kpi_groups') }}</span>
+        <strong class="kpi-value">{{ k }}</strong>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">{{ t('customers.kpi_quality') }}</span>
+        <strong class="kpi-value">{{ "%.2f"|format(result.silhouette) }}</strong>
+        <span class="kpi-hint">{{ t('customers.kpi_quality_hint') }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    {% for row in summary %}
+      <article class="card segment-card">
+        <div class="segment-header">
+          <span class="tag">{{ t('customers.col_group') }} {{ row.cluster }}</span>
+          <span class="segment-stats">{{ row.customers|num }} {{ t('customers.col_count') }} ({{ "%.1f"|format(row.customer_share) }}%) &middot; {{ "%.1f"|format(row.revenue_share) }}% {{ t('customers.col_revenue_share') }}</span>
+        </div>
+        <h3>{{ row.display_segment }}</h3>
+        <p><strong>{{ t('customers.meaning_label') }}</strong> {{ row.display_meaning }}</p>
+        <p class="advice-box"><strong>{{ t('customers.advice_label') }}</strong> {{ row.display_advice }}</p>
+        <p class="note"><strong>{{ t('customers.why_label') }}</strong> {{ row.display_reason }}</p>
+        {% if row.similar_profile %}
+          <p class="note">{{ t('customers.similar_note') }}</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>{{ t('customers.table_title') }}</h2>
+    <div class="table-wrap"><table>
+      <thead>
+        <tr>
+          <th>{{ t('customers.col_group') }}</th>
+          <th>{{ t('customers.col_name') }}</th>
+          <th>{{ t('customers.col_count') }}</th>
+          <th>{{ t('customers.col_share') }}</th>
+          <th>{{ t('customers.col_recency') }}</th>
+          <th>{{ t('customers.col_frequency') }}</th>
+          <th>{{ t('customers.col_spending') }}</th>
+          <th>{{ t('customers.col_revenue_share') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in summary %}
+        <tr>
+          <td>{{ row.cluster }}</td>
+          <td><strong>{{ row.display_segment }}</strong></td>
+          <td>{{ row.customers|num }}</td>
+          <td>{{ "%.1f"|format(row.customer_share) }}%</td>
+          <td>{{ "%.0f"|format(row.avg_recency) }}</td>
+          <td>{{ "%.1f"|format(row.avg_frequency) }}</td>
+          <td>{{ row.avg_monetary|money }}</td>
+          <td>{{ "%.1f"|format(row.revenue_share) }}%</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <div class="grid-2">
+    {{ ui.chart(charts.sizes, t('customers.chart_sizes')) }}
+    {{ ui.chart(charts.scatter, t('customers.chart_scatter')) }}
+  </div>
+
+  <section class="card">
+    <details class="tech-details">
+      <summary><strong>{{ t('customers.tech_summary') }}</strong></summary>
+      <div class="stack" style="margin-top: 1rem;">
+        <p class="note">{{ t('customers.tech_desc') }}</p>
+        {{ ui.chart(charts.elbow, t('customers.chart_elbow'), t('customers.chart_elbow_note')) }}
+        <h3>{{ t('customers.rules_title') }}</h3>
+        <ul>{% for rule in rules %}<li>{{ rule }}</li>{% endfor %}</ul>
+      </div>
+    </details>
+  </section>
+{% endif %}
+{% endblock %}

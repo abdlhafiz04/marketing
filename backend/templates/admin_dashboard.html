@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.dashboard_title') }}{% endblock %}
+{% block heading %}{{ t('admin.dashboard_title') }}{% endblock %}
+
+{% block content %}
+{% if diag.needs_password_change %}
+<div class="flash flash-warn" role="alert">
+  <strong>Security recommendation:</strong> You are signed in with the initial demonstration administrator password.
+  Please change it below in the <strong>Administrator Password</strong> section.
+</div>
+{% endif %}
+
+{% if assisted_recovery %}
+<section class="card" style="border-color: var(--warn);">
+  <h2>{{ t('admin.recovery_issued_title') }}</h2>
+  <p>{{ assisted_recovery.full_name }} ({{ assisted_recovery.email }})</p>
+  <div class="recovery-code-box">{{ assisted_recovery.code }}</div>
+  <p class="muted" style="margin-bottom: 0;">{{ t('admin.recovery_issued_desc') }}</p>
+</section>
+{% endif %}
+
+<div class="card">
+  <div class="section-header" style="margin-bottom: 0;">
+    <div>
+      <strong>{{ t('admin.portal_badge') }}</strong> · <span class="muted">{{ diag.admin_email }}</span>
+      <p class="muted" style="margin: 0.25rem 0 0;">{{ t('admin.portal_desc', minutes=diag.timeout_minutes) }}</p>
+    </div>
+    <div class="actions" style="margin: 0;">
+      <a class="btn btn-sm" href="{{ url_for('admin.logs') }}">{{ t('admin.btn_view_logs') }}</a>
+      <a class="btn btn-sm" href="{{ url_for('admin.diagnostics') }}" target="_blank" rel="noopener">{{ t('admin.btn_diagnostics_json') }}</a>
+      <a class="btn btn-sm" href="{{ url_for('main.health') }}" target="_blank" rel="noopener">/health</a>
+      <form method="post" action="{{ url_for('admin.logout') }}" style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-danger">{{ t('admin.btn_sign_out') }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <span class="kpi-label">{{ t('admin.customers_title') }}</span>
+    <strong class="kpi-value">{{ diag.total_customers|num }}</strong>
+    <span class="kpi-sub">{{ diag.active_customers }} active · {{ diag.disabled_customers }} disabled</span>
+  </div>
+  <div class="kpi-card accent">
+    <span class="kpi-label">{{ t('admin.kpi_customer_ds') }}</span>
+    <strong class="kpi-value">{{ diag.customer_datasets|num }}</strong>
+    <span class="kpi-sub">{{ t('admin.kpi_total_ds', total=diag.total_datasets) }} ({{ diag.sample_datasets }} sample)</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Total Stored Records</span>
+    <strong class="kpi-value">{{ diag.total_records|num }}</strong>
+    <span class="kpi-sub">{{ diag.customer_records|num }} customer rows</span>
+  </div>
+  <div class="kpi-card {{ '' if diag.db_ok else 'danger' }}">
+    <span class="kpi-label">{{ t('admin.kpi_db') }}</span>
+    <strong class="kpi-value">{{ 'OK' if diag.db_ok else 'ERR' }}</strong>
+    <span class="kpi-sub">{{ diag.db_path }} · v{{ diag.schema_version }} · {{ diag.db_size_kb }} KB</span>
+  </div>
+  <div class="kpi-card accent">
+    <span class="kpi-label">{{ t('admin.kpi_python') }}</span>
+    <strong class="kpi-value">{{ diag.python_version }}</strong>
+    <span class="kpi-sub">CSRF: {{ 'ON' if diag.csrf_enabled else 'OFF' }} · HttpOnly: {{ 'ON' if diag.cookie_httponly else 'OFF' }}</span>
+  </div>
+</div>
+
+<section class="card">
+  <div class="section-header">
+    <h2>{{ t('admin.customers_title') }} ({{ customer_page.total }})</h2>
+    <form method="get" action="{{ url_for('admin.dashboard') }}" class="inline-form" style="margin: 0;">
+      <input type="search" name="q" value="{{ search }}" placeholder="Search name, business, email..." class="input-sm" style="width: 220px;" aria-label="Search customers">
+      <select name="sort" class="input-sm" aria-label="Sort customers">
+        <option value="newest" {{ 'selected' if sort == 'newest' }}>Newest</option>
+        <option value="oldest" {{ 'selected' if sort == 'oldest' }}>Oldest</option>
+        <option value="name" {{ 'selected' if sort == 'name' }}>Name</option>
+        <option value="business" {{ 'selected' if sort == 'business' }}>Business</option>
+        <option value="datasets" {{ 'selected' if sort == 'datasets' }}>Most Datasets</option>
+        <option value="status" {{ 'selected' if sort == 'status' }}>Status</option>
+        <option value="login" {{ 'selected' if sort == 'login' }}>Recent Login</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+      {% if search or sort != 'newest' %}
+        <a class="btn btn-sm" href="{{ url_for('admin.dashboard') }}">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Business</th>
+          <th>Email</th>
+          <th>Status</th>
+          <th class="num">Datasets</th>
+          <th class="num">Rows</th>
+          <th>Last Login</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+          <tr>
+            <td>{{ c.id }}</td>
+            <td>{{ c.full_name }}</td>
+            <td>{{ c.business_name }} <span class="muted">({{ c.business_size }})</span></td>
+            <td>{{ c.email }}</td>
+            <td>
+              <span class="badge {{ 'badge-success' if c.account_status == 'active' else 'badge-danger' }}">
+                {{ c.account_status|capitalize }}
+              </span>
+            </td>
+            <td class="num">{{ c.dataset_count or 0 }}</td>
+            <td class="num">{{ (c.total_rows or 0)|num }}</td>
+            <td>{{ (c.last_login_at or 'Never')[:16] }}</td>
+            <td class="row-actions">
+              <form method="post" action="{{ url_for('admin.toggle_customer_status', customer_id=c.id) }}" data-confirm="{{ 'Disable' if c.account_status == 'active' else 'Activate' }} customer #{{ c.id }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-warn' if c.account_status == 'active' else 'btn-primary' }}">
+                  {{ 'Disable' if c.account_status == 'active' else 'Activate' }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('admin.assist_recovery', customer_id=c.id) }}" data-confirm="Generate a new one-time recovery code for customer #{{ c.id }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm">{{ t('admin.btn_reset_recovery') }}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.delete_customer', customer_id=c.id) }}" data-confirm="Permanently delete customer #{{ c.id }} ({{ c.email }}) and all their datasets? This cannot be undone.">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="muted">No matching customer accounts found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if customer_page.total_pages > 1 %}
+    <div class="pagination">
+      <span>Page {{ customer_page.page }} of {{ customer_page.total_pages }}</span>
+      {% if customer_page.page > 1 %}
+        <a class="btn btn-sm" href="{{ url_for('admin.dashboard', q=search, sort=sort, page=customer_page.page - 1) }}">Previous</a>
+      {% endif %}
+      {% if customer_page.page < customer_page.total_pages %}
+        <a class="btn btn-sm" href="{{ url_for('admin.dashboard', q=search, sort=sort, page=customer_page.page + 1) }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Recent Login Activity</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Customer</th><th>Email</th><th>Last Login (UTC)</th></tr></thead>
+        <tbody>
+          {% for r in recent_logins %}
+            <tr>
+              <td>{{ r.full_name }}</td>
+              <td>{{ r.email }}</td>
+              <td>{{ r.last_login_at }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" class="muted">No customer logins recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Administrator Password</h2>
+    {% if diag.admin_source == 'db' %}
+      <p class="muted">Change your shared administrator password securely. Active older sessions will be invalidated automatically.</p>
+      <form method="post" action="{{ url_for('admin.change_password') }}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label for="adm_cur" style="display:block;font-size:.85rem;font-weight:600;margin-bottom:.25rem;">Current Password</label>
+          <div class="pw-wrap">
+            <input id="adm_cur" name="current_password" type="password" required autocomplete="current-password">
+            <button type="button" class="pw-toggle" data-toggle-password="adm_cur">Show</button>
+          </div>
+        </div>
+        <div>
+          <label for="adm_new" style="display:block;font-size:.85rem;font-weight:600;margin-bottom:.25rem;">New Password (min 8 chars)</label>
+          <div class="pw-wrap">
+            <input id="adm_new" name="new_password" type="password" required minlength="8" autocomplete="new-password">
+            <button type="button" class="pw-toggle" data-toggle-password="adm_new">Show</button>
+          </div>
+        </div>
+        <div>
+          <label for="adm_cfm" style="display:block;font-size:.85rem;font-weight:600;margin-bottom:.25rem;">Confirm New Password</label>
+          <div class="pw-wrap">
+            <input id="adm_cfm" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+            <button type="button" class="pw-toggle" data-toggle-password="adm_cfm">Show</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Update Admin Password</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="muted">Administrator credentials are managed via environment variables in this deployment.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>{{ t('admin.datasets_title') }} (Metadata Only)</h2>
+  <p class="muted">Customer raw dataset contents remain strictly isolated and are never displayed here.</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>File</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th class="num">Rows</th>
+          <th>Active</th>
+          <th>Uploaded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ds in datasets %}
+          <tr>
+            <td>{{ ds.id }}</td>
+            <td>{{ ds.original_filename }}</td>
+            <td>
+              <span class="badge {{ 'badge-muted' if ds.is_sample else 'badge-success' }}">
+                {{ 'Internal Sample' if ds.is_sample else 'Customer' }}
+              </span>
+            </td>
+            <td>{{ ds.status }}</td>
+            <td class="num">{{ (ds.row_count or 0)|num }}</td>
+            <td>{{ 'Yes' if ds.is_active else 'No' }}</td>
+            <td>{{ (ds.uploaded_at or '')[:16] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">No datasets in database.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ t('admin.sample_tools_title') }}</h2>
+    <p class="muted">{{ t('admin.sample_tools_desc') }}</p>
+    <div class="actions">
+      <form method="post" action="{{ url_for('admin.load_sample') }}" data-loading style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">{{ t('admin.btn_load_sample') }}</button>
+      </form>
+      <form method="post" action="{{ url_for('admin.reset_sample') }}" data-confirm="Remove internal sample datasets? Customer datasets will not be affected." style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn">{{ t('admin.btn_reset_sample') }}</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>{{ t('admin.db_backup_title') }}</h2>
+    <p class="muted">{{ t('admin.db_backup_desc') }}</p>
+    <div class="actions">
+      <form method="post" action="{{ url_for('admin.db_backup') }}" style="display: inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">{{ t('admin.btn_create_backup') }}</button>
+      </form>
+    </div>
+    <form method="post" action="{{ url_for('admin.db_restore') }}" enctype="multipart/form-data" data-confirm="Restore the selected database backup? A safety backup of the current database will be created first." style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" name="backup_file" accept=".db" required aria-label="{{ t('admin.restore_label') }}">
+      <button type="submit" class="btn">{{ t('admin.btn_restore_db') }}</button>
+    </form>
+    {% if backups %}
+      <div class="table-wrap" style="margin-top: 1rem;">
+        <table class="data-table">
+          <thead><tr><th>Backup</th><th class="num">Size (bytes)</th><th></th></tr></thead>
+          <tbody>
+            {% for b in backups %}
+              <tr>
+                <td><code>{{ b.name }}</code></td>
+                <td class="num">{{ b.size|num }}</td>
+                <td><a class="btn btn-sm" href="{{ url_for('admin.db_backup_download', filename=b.name) }}">{{ t('admin.btn_download_backup') }}</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted" style="margin-top: 0.75rem;">{{ t('admin.no_backups') }}</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>{{ t('admin.activity_title') }}</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for row in activity_logs %}
+          <tr>
+            <td>{{ row.created_at }}</td>
+            <td>{{ row.actor }}</td>
+            <td><code>{{ row.action }}</code></td>
+            <td>{{ (row.target_type ~ ' #' ~ row.target_id) if row.target_type and row.target_id else (row.target_type or '-') }}</td>
+            <td>{{ row.details or '-' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">{{ t('admin.no_activity') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ t('admin.recent_logs_title') }}</h2>
+  {% if log_lines %}
+    <pre style="max-height: 260px;">{{ log_lines|join('\n') }}</pre>
+  {% else %}
+    <p class="muted">{{ t('admin.no_logs') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

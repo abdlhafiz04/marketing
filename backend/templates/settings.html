@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ t('settings.title') }}{% endblock %}
+{% block heading %}{{ t('settings.heading') }}{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2>{{ t('pref.title') }}</h2>
+  <p class="simple-hint">{{ t('pref.desc') }}</p>
+  <form method="post" action="{{ url_for('main.save_preferences') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <div class="mapping-grid">
+      <label>{{ t('pref.currency') }}
+        <select name="currency">
+          {% for code, info in supported_currencies.items() %}
+            <option value="{{ code }}" {{ 'selected' if current_currency == code }}>{{ info.name }}</option>
+          {% endfor %}
+        </select>
+        <span class="note">MarketMind uses ETB by default and never mixes currencies silently.</span>
+      </label>
+      <label>{{ t('pref.calendar') }}
+        <select name="calendar">
+          <option value="GC" {{ 'selected' if current_calendar == 'GC' }}>Gregorian Calendar (G.C.)</option>
+          <option value="EC" {{ 'selected' if current_calendar == 'EC' }}>Ethiopian Calendar (E.C. — Meskerem to Pagume)</option>
+        </select>
+        <span class="note">Used when showing report periods and daily dates.</span>
+      </label>
+      <label>{{ t('pref.location') }}
+        <input type="text" name="business_location" value="{{ current_location }}" maxlength="120" placeholder="Addis Ababa, Ethiopia">
+        <span class="note">Timezone: Africa/Addis_Ababa (EAT, UTC+3).</span>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">{{ t('pref.btn_save') }}</button>
+    </div>
+  </form>
+</section>
+<section class="card">
+  <div class="section-header">
+    <h2>{{ t('settings.datasets_title') }}</h2>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('upload.upload_page') }}">{{ t('settings.btn_upload_new') }}</a>
+  </div>
+  {% if not datasets %}
+    <p class="muted">{{ t('settings.no_datasets') }} <a href="{{ url_for('upload.upload_page') }}">{{ t('settings.upload_one') }}</a>.</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('settings.col_file') }}</th>
+          <th>{{ t('settings.col_uploaded') }}</th>
+          <th class="num">{{ t('settings.col_rows') }}</th>
+          <th>{{ t('settings.col_status') }}</th>
+          <th>{{ t('settings.col_actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for item in datasets %}
+        <tr>
+          <td>{{ item.original_filename }}{% if item.is_sample %} <span class="tag">{{ t('overview.synthetic_tag') }}</span>{% endif %}</td>
+          <td>{{ item.uploaded_at }}</td>
+          <td class="num">{{ item.row_count|num }}</td>
+          <td>
+            {% if item.is_active %}
+              <span class="badge badge-success">{{ t('settings.status_active') }}</span>
+            {% elif item.status == 'ready' %}
+              <span class="badge badge-muted">{{ t('settings.status_ready') }}</span>
+            {% else %}
+              <span class="badge badge-warn">{{ t('settings.status_mapping') }}</span>
+            {% endif %}
+          </td>
+          <td class="row-actions">
+            {% if item.status == 'ready' and not item.is_active %}
+              <form method="post" action="{{ url_for('upload.activate', dataset_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm" type="submit">{{ t('settings.btn_use') }}</button>
+              </form>
+            {% elif item.status != 'ready' %}
+              <a class="btn btn-sm" href="{{ url_for('upload.mapping', dataset_id=item.id) }}">{{ t('settings.btn_continue') }}</a>
+            {% endif %}
+            <form method="post" action="{{ url_for('upload.delete', dataset_id=item.id) }}" data-confirm="{{ t('settings.confirm_delete') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-danger" type="submit">{{ t('settings.btn_delete') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>{{ t('settings.limits_title') }}</h3>
+  <p class="muted">{{ t('settings.limits_desc', max_mb=max_upload_mb) }}</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('upload.upload_page') }}">{{ t('settings.btn_upload_new') }}</a>
+    <a class="btn" href="{{ url_for('auth.account') }}">{{ t('account.title') }}</a>
+  </div>
+</section>
+{% endblock %}

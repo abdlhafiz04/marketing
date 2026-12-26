@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 120" fill="none">
+  <g>
+  <rect x="6" y="6" width="108" height="108" rx="24" fill="#065F46"/>
+  <path d="M24 30 L48 64 L48 90" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 30 L48 64" stroke="#34D399" stroke-width="11" stroke-linecap="round"/>
+  <path d="M68 30 L68 90" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+  <path d="M94 30 L94 90" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+  <path d="M68 60 L94 60" stroke="#34D399" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="94" cy="24" r="6" fill="#34D399"/>
+</g>
+  <text x="136" y="64" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="46" font-weight="800" fill="#0F172A" letter-spacing="-1">Market<tspan fill="#065F46">Mind</tspan></text>
+  <text x="138" y="90" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#475569" letter-spacing="2.2">YH · RETAIL INTELLIGENCE</text>
+</svg>

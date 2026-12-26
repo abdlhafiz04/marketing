@@ -1,0 +1,25 @@
+<form class="filters card" method="get" data-autosubmit data-loading>
+  <label>{{ t('filters.from') }}
+    <input type="date" name="start" value="{{ filters.start or '' }}" min="{{ options.min_date }}" max="{{ options.max_date }}">
+  </label>
+  <label>{{ t('filters.to') }}
+    <input type="date" name="end" value="{{ filters.end or '' }}" min="{{ options.min_date }}" max="{{ options.max_date }}">
+  </label>
+  {% if options.categories %}
+  <label>{{ t('filters.category') }}
+    <select name="category">
+      <option value="">{{ t('filters.all_categories') }}</option>
+      {% for item in options.categories %}<option value="{{ item }}" {{ 'selected' if item == filters.category }}>{{ item }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {% if options.products %}
+  <label>{{ t('filters.product') }}
+    <select name="product">
+      <option value="">{{ t('filters.all_products') }}</option>
+      {% for item in options.products %}<option value="{{ item }}" {{ 'selected' if item == filters.product }}>{{ item }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <a class="btn btn-quiet" href="{{ request.path }}">{{ t('filters.reset') }}</a>
+</form>

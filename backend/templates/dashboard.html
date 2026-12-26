@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ t('dashboard.title') }}{% endblock %}
+{% block heading %}{{ t('dashboard.heading') }}{% endblock %}
+{% block content %}
+{% set ready = session.get('last_cleaning_report') %}
+{% if ready and dataset and session.get('last_cleaning_dataset_id') == dataset.id %}
+<section class="ready-banner" role="status">
+  <div class="section-header">
+    <div>
+      <h2>{{ t('ready.headline') }}</h2>
+      <p class="simple-hint" style="margin: 0;">{{ ready.plain_summary }}{% if ready.currency_notice %} <strong>{{ ready.currency_notice }}</strong>{% endif %}</p>
+    </div>
+    <div class="row-actions">
+      <a class="btn btn-sm btn-primary" href="{{ url_for('upload.download_cleaned', dataset_id=dataset.id, fmt='excel') }}">{{ t('ready.btn_excel') }}</a>
+      <a class="btn btn-sm" href="{{ url_for('upload.download_cleaned', dataset_id=dataset.id, fmt='csv') }}">{{ t('ready.btn_csv') }}</a>
+    </div>
+  </div>
+  <div class="ready-grid">
+    <div class="ready-stat"><span class="label">{{ t('ready.original') }}</span><span class="val">{{ ready.original_records|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.kept') }}</span><span class="val">{{ ready.records_retained|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.duplicates') }}</span><span class="val">{{ ready.duplicates_removed|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.missing') }}</span><span class="val">{{ ready.missing_values|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.invalid_dates') }}</span><span class="val">{{ ready.invalid_dates|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.corrected') }}</span><span class="val">{{ ready.corrected_formats|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.products_fixed') }}</span><span class="val">{{ ready.standardized_product_names|num }}</span></div>
+    <div class="ready-stat"><span class="label">{{ t('ready.attention') }}</span><span class="val">{{ ready.records_requiring_attention|num }}</span></div>
+  </div>
+</section>
+{% endif %}
+{% include "_filters.html" %}
+{% if not has_rows %}
+  <div class="card empty">
+    <h3>{{ t('dashboard.no_match_title') }}</h3>
+    <p>{{ t('dashboard.no_match_desc') }}</p>
+  </div>
+{% else %}
+  <div class="kpi-grid">
+    {{ ui.kpi(t('dashboard.kpi_revenue'), kpis.revenue|money, t('dashboard.kpi_revenue_hint')) }}
+    {{ ui.kpi(t('dashboard.kpi_transactions'), kpis.transactions|num, t('dashboard.kpi_transactions_hint')) }}
+    {{ ui.kpi(t('dashboard.kpi_avg_sale'), kpis.average_transaction|money, t('dashboard.kpi_avg_sale_hint')) }}
+    {{ ui.kpi(t('dashboard.kpi_customers'), kpis.customers|num, t('dashboard.kpi_customers_hint') if kpis.customers is not none else t('dashboard.kpi_customers_missing')) }}
+    {{ ui.kpi(t('dashboard.kpi_products'), kpis.products|num, t('dashboard.kpi_products_hint') if kpis.products is not none else t('dashboard.kpi_products_missing')) }}
+    {{ ui.kpi(t('dashboard.kpi_avg_qty'), "%.1f"|format(kpis.average_quantity) if kpis.average_quantity is not none else "-", t('dashboard.kpi_avg_qty_hint') if kpis.average_quantity is not none else t('dashboard.kpi_avg_qty_missing')) }}
+  </div>
+
+  {{ ui.chart(charts.monthly, t('dashboard.chart_monthly')) }}
+  <div class="grid-2">
+    {% if charts.products %}{{ ui.chart(charts.products, t('dashboard.chart_products')) }}{% endif %}
+    {% if charts.categories %}{{ ui.chart(charts.categories, t('dashboard.chart_categories')) }}{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

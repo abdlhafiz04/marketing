@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ t('market_ref.title') }}{% endblock %}
+{% block heading %}{{ t('market_ref.heading') }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ t('market_ref.title') }}</h2>
+  <p class="simple-hint">{{ t('market_ref.intro') }}</p>
+  <form method="post" action="{{ url_for('duof5.market_reference_upload') }}" enctype="multipart/form-data" class="stack" style="margin-top: 0.75rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ t('market_ref.upload_label') }}
+      <input type="file" name="reference_file" accept=".csv" required>
+    </label>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary btn-sm">{{ t('market_ref.btn_upload') }}</button>
+    </div>
+  </form>
+</section>
+
+{% if comparison.warning %}
+<div class="flash flash-info" role="note">{{ comparison.warning }}</div>
+{% endif %}
+
+{% if comparison.status == 'ok' and comparison.matches %}
+<section class="card">
+  <h3>{{ t('market_ref.compare_title') }} ({{ comparison.latest_date or '-' }})</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('market_ref.col_store_product') }}</th>
+          <th class="num">{{ t('market_ref.col_store_price') }}</th>
+          <th>{{ t('market_ref.col_ref_commodity') }}</th>
+          <th class="num">{{ t('market_ref.col_ref_avg') }}</th>
+          <th class="num">{{ t('market_ref.col_diff') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in comparison.matches %}
+        <tr>
+          <td>{{ m.store_product }}</td>
+          <td class="num">{{ m.store_avg_etb|money('ETB') }}</td>
+          <td>{{ m.ref_commodity }}</td>
+          <td class="num">{{ m.ref_avg_etb|money('ETB') }}</td>
+          <td class="num">{{ '%+.1f%%'|format(m.diff_pct) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h3>{{ t('market_ref.sources_title') }}</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th>Licence</th>
+          <th>Coverage</th>
+          <th>Intended Use</th>
+          <th>Limitation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in comparison.sources %}
+        <tr>
+          <td><a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ s.name }}</a></td>
+          <td>{{ s.licence }}</td>
+          <td>{{ s.coverage }}</td>
+          <td>{{ s.use }}</td>
+          <td>{{ s.limitation }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

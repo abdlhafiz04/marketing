@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ t('home.title') }}{% endblock %}
+{% block heading %}{{ t('home.heading') }}{% endblock %}
+{% block content %}
+<section class="card hero">
+  <h2>{{ t('home.hero_title') }}</h2>
+  <p>{{ t('home.hero_desc') }}</p>
+  <div class="actions">
+    {% if current_customer %}
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.workspace') }}">{{ t('workspace.btn_open') }}</a>
+      <a class="btn btn-lg" href="{{ url_for('upload.upload_page') }}">{{ t('home.btn_upload_new') }}</a>
+    {% else %}
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">{{ t('auth.btn_create_account') }}</a>
+      <a class="btn btn-lg" href="{{ url_for('auth.login') }}">{{ t('auth.btn_sign_in') }}</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid-3">
+  <article class="card feature-card">
+    <div class="step-badge">1</div>
+    <h3>{{ t('home.step1_title') }}</h3>
+    <p>{{ t('home.step1_desc') }}</p>
+  </article>
+  <article class="card feature-card">
+    <div class="step-badge">2</div>
+    <h3>{{ t('home.step2_title') }}</h3>
+    <p>{{ t('home.step2_desc') }}</p>
+  </article>
+  <article class="card feature-card">
+    <div class="step-badge">3</div>
+    <h3>{{ t('home.step3_title') }}</h3>
+    <p>{{ t('home.step3_desc') }}</p>
+  </article>
+</section>
+{% endblock %}

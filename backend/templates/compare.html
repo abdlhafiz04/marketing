@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Compare Datasets{% endblock %}
+{% block heading %}Compare Datasets{% endblock %}
+{% block content %}
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+    <div>
+      <h2>Compare Two Datasets</h2>
+      <p class="muted" style="margin:0;">Each selection is saved independently in your account database. Changing one dataset never clears the other.</p>
+    </div>
+    {% if id_a or id_b %}
+    <form method="post" action="{{ url_for('duof5.compare_reset') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm">Clear Selections</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if datasets|length < 2 %}
+    <p class="muted" style="margin-top:0.85rem;">Upload at least two ready datasets to compare them side by side.</p>
+    <a class="btn btn-primary" href="{{ url_for('upload.upload_page') }}">Upload Another Dataset</a>
+  {% else %}
+    <div class="sim-grid" style="margin-top:1rem;">
+      <!-- STEP 1: Select First Dataset independently -->
+      <form method="post" action="{{ url_for('duof5.compare_select') }}" class="card" style="margin:0; background:var(--surface-2);">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="badge badge-info">STEP 1</span>
+        <h3 style="margin:0.4rem 0 0.5rem;">Select First Dataset</h3>
+        <div class="field">
+          <label for="dataset_a" class="sr-only">First Dataset</label>
+          <select id="dataset_a" name="dataset_a">
+            <option value="">— Choose Dataset A —</option>
+            {% for d in datasets %}
+              <option value="{{ d.id }}" {{ 'selected' if d.id == id_a }}>{{ d.original_filename }} ({{ d.row_count|num }} rows)</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-sm" style="margin-top:0.5rem;">Save Dataset A</button>
+        {% if ds_a_meta %}
+          <p class="muted" style="font-size:0.82rem; margin:0.5rem 0 0;">Selected: <strong>{{ ds_a_meta.original_filename }}</strong></p>
+        {% endif %}
+      </form>
+
+      <!-- STEP 2: Select Second Dataset independently -->
+      <form method="post" action="{{ url_for('duof5.compare_select') }}" class="card" style="margin:0; background:var(--surface-2);">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="badge badge-info">STEP 2</span>
+        <h3 style="margin:0.4rem 0 0.5rem;">Select Second Dataset</h3>
+        <div class="field">
+          <label for="dataset_b" class="sr-only">Second Dataset</label>
+          <select id="dataset_b" name="dataset_b">
+            <option value="">— Choose Dataset B —</option>
+            {% for d in datasets %}
+              <option value="{{ d.id }}" {{ 'selected' if d.id == id_b }}>{{ d.original_filename }} ({{ d.row_count|num }} rows)</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-sm" style="margin-top:0.5rem;">Save Dataset B</button>
+        {% if ds_b_meta %}
+          <p class="muted" style="font-size:0.82rem; margin:0.5rem 0 0;">Selected: <strong>{{ ds_b_meta.original_filename }}</strong></p>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- STEP 3: Compare -->
+    <form method="get" action="{{ url_for('duof5.compare') }}" class="sim-grid" style="margin-top:1rem; align-items:end;">
+      {% if id_a %}<input type="hidden" name="dataset_a" value="{{ id_a }}">{% endif %}
+      {% if id_b %}<input type="hidden" name="dataset_b" value="{{ id_b }}">{% endif %}
+      <div class="field">
+        <label for="start">Start Date (Optional)</label>
+        <input id="start" type="date" name="start" value="{{ start }}">
+      </div>
+      <div class="field">
+        <label for="end">End Date (Optional)</label>
+        <input id="end" type="date" name="end" value="{{ end }}">
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-primary">STEP 3: Compare Datasets</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+
+{% if error_msg %}
+  <div class="flash flash-error" role="alert">{{ error_msg }}</div>
+{% endif %}
+
+{% if result %}
+  <!-- STEP 4: Results -->
+  <section class="card">
+    <span class="badge badge-info">STEP 4</span>
+    <h2 style="margin-top:0.35rem;">Comparison Results: {{ result.name_a }} vs {{ result.name_b }}</h2>
+    <p>{{ result.summary }}</p>
+    {% for w in result.warnings %}
+      <div class="flash flash-info" role="alert">{{ w }}</div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>Key Metrics</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>{{ result.name_a }}</th>
+            <th>{{ result.name_b }}</th>
+            <th>Difference</th>
+            <th>% Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for label, m, fmt in result.comparison_rows %}
+          <tr>
+            <td>{{ label }}</td>
+            <td>{% if m.a is none %}N/A{% elif fmt == 'money' %}{{ m.a|money }}{% elif fmt == 'pct' %}{{ '%.1f'|format(m.a) }}%{% else %}{{ m.a|num }}{% endif %}</td>
+            <td>{% if m.b is none %}N/A{% elif fmt == 'money' %}{{ m.b|money }}{% elif fmt == 'pct' %}{{ '%.1f'|format(m.b) }}%{% else %}{{ m.b|num }}{% endif %}</td>
+            <td class="{{ 'delta-up' if m.diff is not none and m.diff > 0 else ('delta-down' if m.diff is not none and m.diff < 0 else 'delta-flat') }}">
+              {% if m.diff is none %}N/A{% elif fmt == 'money' %}{{ '+' if m.diff > 0 else '' }}{{ m.diff|money }}{% elif fmt == 'pct' %}{{ '+' if m.diff > 0 else '' }}{{ '%.1f'|format(m.diff) }} pts{% else %}{{ '+' if m.diff > 0 else '' }}{{ m.diff|num }}{% endif %}
+            </td>
+            <td class="{{ 'delta-up' if m.pct is not none and m.pct > 0 else ('delta-down' if m.pct is not none and m.pct < 0 else 'delta-flat') }}">
+              {% if m.pct is not none %}{{ '+' if m.pct > 0 else '' }}{{ '%.1f'|format(m.pct) }}%{% else %}N/A{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if result.monthly_rows %}
+  <section class="card">
+    <h2>Date-Based Monthly Sales Trends</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>{{ result.name_a }}</th>
+            <th>{{ result.name_b }}</th>
+            <th>Difference</th>
+            <th>% Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in result.monthly_rows %}
+          <tr>
+            <td><strong>{{ r.month }}</strong></td>
+            <td>{{ r.a|money }}</td>
+            <td>{{ r.b|money }}</td>
+            <td class="{{ 'delta-up' if r.diff > 0 else ('delta-down' if r.diff < 0 else 'delta-flat') }}">{{ r.diff|money }}</td>
+            <td>{% if r.pct is not none %}{{ '+' if r.pct > 0 else '' }}{{ '%.1f'|format(r.pct) }}%{% else %}N/A{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if result.category_rows %}
+  <section class="card">
+    <h2>Category Performance</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Category</th><th>{{ result.name_a }}</th><th>{{ result.name_b }}</th><th>Difference</th><th>% Change</th><th>Trend</th></tr>
+        </thead>
+        <tbody>
+          {% for r in result.category_rows %}
+          <tr>
+            <td>{{ r.name }}</td><td>{{ r.a|money }}</td><td>{{ r.b|money }}</td>
+            <td class="{{ 'delta-up' if r.diff > 0 else ('delta-down' if r.diff < 0 else 'delta-flat') }}">{{ r.diff|money }}</td>
+            <td>{% if r.pct is not none %}{{ '%.1f'|format(r.pct) }}%{% else %}N/A{% endif %}</td><td>{{ r.trend }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if result.product_rows %}
+  <section class="card">
+    <h2>Product Performance</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Product</th><th>{{ result.name_a }}</th><th>{{ result.name_b }}</th><th>Difference</th><th>% Change</th><th>Trend</th></tr>
+        </thead>
+        <tbody>
+          {% for r in result.product_rows %}
+          <tr>
+            <td>{{ r.name }}</td><td>{{ r.a|money }}</td><td>{{ r.b|money }}</td>
+            <td class="{{ 'delta-up' if r.diff > 0 else ('delta-down' if r.diff < 0 else 'delta-flat') }}">{{ r.diff|money }}</td>
+            <td>{% if r.pct is not none %}{{ '%.1f'|format(r.pct) }}%{% else %}N/A{% endif %}</td><td>{{ r.trend }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}
