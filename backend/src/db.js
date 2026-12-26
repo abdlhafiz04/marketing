@@ -1,9 +1,12 @@
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const INSTANCE_DIR = path.join(ROOT_DIR, 'instance');
+const INSTANCE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'marketmind')
+  : path.join(ROOT_DIR, 'instance');
 const UPLOAD_DIR = path.join(INSTANCE_DIR, 'uploads');
 const PROCESSED_DIR = path.join(INSTANCE_DIR, 'processed');
 const DB_PATH = process.env.DATABASE_PATH || path.join(INSTANCE_DIR, 'marketmind_node.db');

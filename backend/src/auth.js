@@ -51,8 +51,8 @@ function createSession(res, customerId, prefs = {}) {
   );
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.COOKIE_SECURE === '1',
+    sameSite: process.env.VERCEL ? 'none' : 'lax',
+    secure: process.env.VERCEL ? true : process.env.COOKIE_SECURE === '1',
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
@@ -64,7 +64,12 @@ function destroySession(req, res) {
   if (token) {
     db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
   }
-  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: process.env.VERCEL ? 'none' : 'lax',
+    secure: process.env.VERCEL ? true : process.env.COOKIE_SECURE === '1',
+    path: '/',
+  });
 }
 
 function getSessionCustomer(req) {

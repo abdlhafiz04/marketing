@@ -784,6 +784,10 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || 'Internal server error.' });
 });
 
-app.listen(PORT, HOST, () => {
-  console.log(`MarketMind Node.js API running at http://${HOST}:${PORT}`);
-});
+if (require.main === module && !process.env.VERCEL) {
+  app.listen(PORT, HOST, () => {
+    console.log(`MarketMind Node.js API running at http://${HOST}:${PORT}`);
+  });
+}
+
+module.exports = app;
