@@ -145,7 +145,16 @@ function activateProcessedDataset({ datasetId, ownerId, rows, mapping, report })
   });
 }
 
-// ---------- Health ----------
+// ---------- Root & Health ----------
+app.get(['/', '/api'], (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'MarketMind DuoFace 21 Node.js API',
+    health: '/api/health',
+    docs: 'Use /api/* endpoints from the MarketMind frontend.',
+  });
+});
+
 app.get(['/health', '/api/health'], (_req, res) => {
   try {
     db.prepare('SELECT 1').get();
@@ -777,6 +786,13 @@ app.get('/api/reports/export/:fmt', requireCustomer, (req, res) => {
   if (!dataset || !rows) return res.status(400).json({ error: 'No active dataset available.' });
   const fmt = ['csv', 'excel', 'pdf'].includes(req.params.fmt) ? req.params.fmt : 'pdf';
   sendReport(res, req.customer, dataset, rows, String(req.query.type || 'summary'), fmt);
+});
+
+app.use((req, res) => {
+  res.status(404).json({
+    error: `Route not found: ${req.method} ${req.originalUrl}`,
+    health: '/api/health',
+  });
 });
 
 app.use((err, _req, res, _next) => {
