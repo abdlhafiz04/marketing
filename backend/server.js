@@ -44,18 +44,40 @@ const ALLOWED_EXTENSIONS = ['csv', 'xlsx', 'xls', 'txt', 'json'];
 const BUSINESS_SIZES = ['micro', 'small', 'medium', 'large'];
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-const CORS_ORIGINS = (
-  process.env.CORS_ORIGINS ||
-  'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173'
-).split(',').map((s) => s.trim()).filter(Boolean);
+const DEFAULT_CORS_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  'https://marketing-pied-beta.vercel.app',
+  'https://marketing-abdi7.vercel.app',
+  'https://marketing-git-main-abdi7.vercel.app',
+];
 
-app.use(cors({
+const EXTRA_CORS_ORIGINS = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+const CORS_ORIGINS = new Set([...DEFAULT_CORS_ORIGINS, ...EXTRA_CORS_ORIGINS]);
+const VERCEL_TEAM_PREVIEW_RE = /^https:\/\/marketing(?:-[a-z0-9-]+)?-abdi7\.vercel\.app$/i;
+
+const corsOptions = {
   origin(origin, cb) {
-    if (!origin || CORS_ORIGINS.includes(origin)) return cb(null, true);
-    return cb(new Error('Origin not allowed by CORS'));
+    if (!origin) return cb(null, true);
+    const clean = origin.replace(/\/$/, '');
+    if (CORS_ORIGINS.has(clean) || VERCEL_TEAM_PREVIEW_RE.test(clean)) {
+      return cb(null, true);
+    }
+    return cb(new Error(`Origin not allowed by CORS: ${origin}`));
   },
   credentials: true,
-}));
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json({ limit: '5mb' }));
 
